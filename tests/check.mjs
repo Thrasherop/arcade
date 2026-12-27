@@ -18,7 +18,8 @@ const eng = cat.games.find((g) => g.engine === 'godot').engineId, w = await head
 say(w.headers.get('content-encoding') === 'br' && /immutable/.test(w.headers.get('cache-control')), 'engine is sent as brotli and cached for good', `${(+w.headers.get('content-length') / 1e6).toFixed(1)} MB`);
 const c1 = await head('/catalog.json'); say((await head('/catalog.json', { 'If-None-Match': c1.headers.get('etag') })).status === 304, 'unchanged file is a 304');
 
-const b = await puppeteer.launch({ executablePath: exe, headless: true, userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'arcade-check-')), protocolTimeout: 180000,
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'arcade-check-'));
+const b = await puppeteer.launch({ executablePath: exe, headless: true, userDataDir: profile, protocolTimeout: 180000,
   args: ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--mute-audio', '--no-first-run'], defaultViewport: { width: 1280, height: 720 } });
 for (const g of cat.games.filter((g) => !only.length || only.includes(g.id))) {
   const p = await b.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message.split('\n')[0])); p.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
@@ -35,4 +36,4 @@ for (const g of cat.games.filter((g) => !only.length || only.includes(g.id))) {
 for (const [name, url, test] of [['menu', '/list/', () => document.querySelectorAll('.card').length], ['compare', '/compare/', () => document.querySelectorAll('.card').length], ...(cat.room ? [['room', '/room/', () => window.arcadeRoom?.started]] : [])]) {
   const p = await b.newPage(); try { await p.goto(base + url); await p.waitForFunction(test, { timeout: 60000 }); await sleep(1500); await p.screenshot({ path: path.join(shots, `page-${name}.png`) }); say(true, `page: ${name}`); } catch (e) { say(false, `page: ${name}`, e.message); } await p.close();
 }
-await b.close().catch(() => {}); console.log(failed ? `${failed} failed` : 'all good'); process.exit(failed ? 1 : 0);
+await b.close().catch(() => {}); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch {} console.log(failed ? `${failed} failed` : 'all good'); process.exit(failed ? 1 : 0);
