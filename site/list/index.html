@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../shared/style.css">
 </head>
 <body>
-<header><h1>The Arcade</h1><nav><a href="../room/" id="room" hidden>Walk around in 3D</a><a href="../compare/">Compare AI models</a></nav></header>
+<header><h1>The Arcade</h1><nav><a id="door" hidden>Back to the mall</a><a href="../room/" id="room" hidden>Walk around in 3D</a><a href="../compare/">Compare AI models</a></nav></header>
 <main>
   <h2>Games</h2>
   <div class="grid" id="games"></div>
@@ -31,6 +31,7 @@ const order = (a, b) => phone ? b.phone - a.phone : 0;
 document.getElementById('games').append(...c.games.filter((g) => !g.compare).sort(order).map(card));
 const vs = c.games.filter((g) => g.compare);
 if (vs.length) { document.getElementById('ai').hidden = false; document.getElementById('versus').append(...vs.sort(order).map(card)); }
+if (c.door?.url) { const d = document.getElementById('door'); d.href = c.door.url; d.hidden = false; }
 if (c.room) { const a = document.getElementById('room'); a.hidden = false; a.onclick = () => localStorage.setItem('arcade:view', 'room'); }
 </script>
 </body>

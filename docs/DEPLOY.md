@@ -14,6 +14,10 @@ Nothing here has been done yet. **Who** matters: a token can't change workflow f
 
 **Undo:** remove the nginx block and stop the stack. To go back one version, set the image tag to an earlier `build-<number>`.
 
+## With the mall
+
+The exit door leads to `mall.thrasherop.dev`. If the arcade goes live first, set `"url": null` in `site.json` until the mall is up, or the door leads to a dead page.
+
 ## The AI games
 
 They aren't published, so the first image would have only Orrery and Comet Catch. To add them:

@@ -44,6 +44,10 @@ The build reads the images directly and remembers which version of each it used.
 
 Yes, it works. The game loads in a frame lined up with the cabinet's screen, then grows to fill the window. Holding Esc puts you back in the room. Simple games can also run live on the cabinet in 3D while you walk past. Details: [docs/TECHNOLOGY.md](docs/TECHNOLOGY.md).
 
+## The way out
+
+The room's exit door and the plain menu lead to the mall (`site.json`). Set the address to `null` and the arcade stands alone again.
+
 ## For the owner to decide
 
 1. **Go live?** Create the `arcade` repo and image, and point `arcade.thrasherop.dev` at it. Steps: [docs/DEPLOY.md](docs/DEPLOY.md).

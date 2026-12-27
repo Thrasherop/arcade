@@ -1,4 +1,4 @@
 {
   "title": "The Arcade",
-  "door": { "label": "EXIT", "url": null }
+  "door": { "label": "THE MALL", "url": "https://mall.thrasherop.dev/?from=arcade" }
 }

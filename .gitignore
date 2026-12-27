@@ -4,5 +4,6 @@ node_modules/
 room/.godot/
 room/build/
 games.local.json
+site.local.json
 tests/shots/
 package-lock.json

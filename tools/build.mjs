@@ -153,7 +153,9 @@ if (fs.existsSync(path.join(room, 'index.html'))) {
   const page = D('room/index.html'); const r = shareGodotEngine(D('room'), fs.readFileSync(page, 'utf8'), 'room');
   fs.writeFileSync(page, r.html.replaceAll('../../engine/', '../engine/'));
 } else notes.push('room/build is missing, so only the plain menu is included (run tools/build-room)');
-const site = json(R('site.json'));
+// site.local.json (not committed) can point the door somewhere else while trying things on this computer.
+const site = { ...json(R('site.json')), ...(!process.argv.includes('--no-local') && fs.existsSync(R('site.local.json')) ? json(R('site.local.json')) : {}) };
+if (site.door?.url && !(site.door.url.startsWith("https://") || site.door.url.startsWith("http://localhost"))) problems.push("site.json: the address of the door must start with https://");
 fs.writeFileSync(D('catalog.json'), JSON.stringify({ ...site, room: fs.existsSync(D('room/index.html')), games, compare: compareData(games) }));
 if (!FAST) for (const f of walk(DIST)) if (PACK.test(f)) compress(f);
 stampTimes(walk(DIST));
