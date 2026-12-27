@@ -223,7 +223,7 @@ def _build(items):
         k = j - i; n = len(b)
         M = np.array([q[2] for q in items[i:j]], np.float32).reshape(k, 4, 4)
         o = out[at:at + k * n].reshape(k, n, 13)
-        o[:, :, 0:4] = np.einsum("nc,kcr->knr", np.c_[b[:, :3], np.ones(n, np.float32)], M, optimize=False)
+        o[:, :, 0:4] = b[:, :3] @ M[:, :3] + M[:, 3:4]
         o[:, :, 4:7] = b[None, :, 3:6]
         if lit:
             nn = np.einsum("nc,kcr->knr", b[:, 3:6], M[:, :3, :3]); o[:, :, 4:7] = nn / np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-6)

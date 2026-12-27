@@ -15,13 +15,13 @@
   <p class="sub">Each of these came from giving one prompt to a different model. <a href="../compare/">See them side by side.</a></p>
   <div class="grid" id="versus"></div></section>
 </main>
-<footer></footer>
+<footer><p class="sub">Python games run in the browser with <a href="https://github.com/pyodide/pyodide">Pyodide</a> (MPL 2.0), <a href="https://github.com/pygame-community/pygame-ce">pygame-ce</a> (LGPL 2.1) and <a href="https://numpy.org">NumPy</a> (BSD).</p></footer>
 <script type="module">
 import { h } from '../shared/dom.js';
 const c = await (await fetch('../catalog.json')).json();
 const phone = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
 const engine = { html: 'Opens instantly', godot: 'Godot', python: 'Python, needs Chrome or Edge' };
-const card = (g) => h('a', { class: 'card', href: g.url ? `../${g.url}` : g.link.url },
+const card = (g) => h('a', { class: 'card', href: g.url ? `../${g.url}` : /^https:/.test(g.link.url) ? g.link.url : `../${g.link.url}` },
   g.cover && h('img', { src: `../${g.cover}`, alt: '', loading: 'lazy', width: 640, height: 360 }),
   h('div', { class: 't' }, h('h3', {}, g.title), h('p', {}, g.tagline),
     h('div', { class: 'tags' },

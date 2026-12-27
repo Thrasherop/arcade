@@ -54,8 +54,25 @@ class Uniform:
         else: getattr(gl, f"uniform{self.n}{self.type}v")(self.loc, (js.Float32Array if self.type == "f" else js.Int32Array).new(raw.buffer))
 
 
+# WebGL has no texture swizzle, so each sampler2D is read through a small function that reorders the colours.
+_IDENT = [1., 0, 0, 0, 0, 1., 0, 0, 0, 0, 1., 0, 0, 0, 0, 1.]
+_units = {}                  # texture unit -> Texture last bound there
+def _swizzled(src):
+    names = re.findall(r"^[ 	]*uniform\s+(?:(?:lowp|mediump|highp)\s+)?sampler2D\s+(\w+)\s*;", src, re.M)
+    for n in names:
+        src = re.sub(rf"\b(?:texture|texture2D)\s*\(\s*{n}\s*,", f"arTex_{n}(", src)
+        src = re.sub(rf"(^[ 	]*uniform[^;]*sampler2D\s+{n}\s*;)", rf"\1 uniform mat4 arSw_{n}; vec4 arTex_{n}(vec2 p){{ return arSw_{n}*texture({n},p); }} vec4 arTex_{n}(vec2 p, float b){{ return arSw_{n}*texture({n},p,b); }}", src, count=1, flags=re.M)
+    return src
+def _matrix(order):          # column-major: result[row] = colour[order[row]]
+    m = [0.] * 16
+    for row, ch in enumerate(order.upper()):
+        if ch in "RGBA": m["RGBA".index(ch) * 4 + row] = 1.
+    return m
+
+
 class Program(_Object):
     def __init__(self, vertex_shader, fragment_shader):
+        fragment_shader = _swizzled(fragment_shader)
         self.glo = gl.createProgram(); self._free = gl.deleteProgram
         for kind, src in ((0x8B31, vertex_shader), (0x8B30, fragment_shader)):
             s = gl.createShader(kind); gl.shaderSource(s, _glsl(src, kind)[0]); gl.compileShader(s)
@@ -63,9 +80,15 @@ class Program(_Object):
             gl.attachShader(self.glo, s)
         gl.linkProgram(self.glo)
         if not gl.getProgramParameter(self.glo, 0x8B82): raise Error(gl.getProgramInfoLog(self.glo))
-        self._u = {}
+        self._u = {}; self._sw = {}
         for i in range(gl.getProgramParameter(self.glo, 0x8B86)):
-            u = gl.getActiveUniform(self.glo, i); n = u.name.removesuffix("[0]"); self._u[n] = Uniform(self, n, u.type, u.size, gl.getUniformLocation(self.glo, u.name))
+            u = gl.getActiveUniform(self.glo, i); n = u.name.removesuffix("[0]")
+            if n.startswith("arSw_"): self._sw[n[5:]] = [gl.getUniformLocation(self.glo, n), None]; continue
+            self._u[n] = Uniform(self, n, u.type, u.size, gl.getUniformLocation(self.glo, u.name))
+    def _swizzles(self):     # just before drawing: match each sampler to the texture it will read
+        for n, s in self._sw.items():
+            u = self._u.get(n); t = _units.get((u._v if u else 0) or 0); order = t.swizzle if t else "RGBA"
+            if s[1] != order: s[1] = order; gl.uniformMatrix4fv(s[0], False, js.Float32Array.new(to_js(_matrix(order))))
     def __getitem__(self, k): return self._u[k]
     def __setitem__(self, k, v): self._u[k].value = v
     def __contains__(self, k): return k in self._u
@@ -97,7 +120,7 @@ class VertexArray(_Object):
     def render(self, mode=TRIANGLES, vertices=-1, first=0, instances=-1):
         n = self.vertices if vertices < 0 else vertices; k = self.instances if instances < 0 else instances
         if n <= 0 or k <= 0: return
-        gl.useProgram(self.program.glo); gl.bindVertexArray(self.glo)
+        gl.useProgram(self.program.glo); self.program._swizzles(); gl.bindVertexArray(self.glo)
         if self.index: gl.drawElementsInstanced(mode, n, 0x1405, first * 4, k)
         else: gl.drawArraysInstanced(mode, first, n, k)
         gl.bindVertexArray(None)
@@ -121,7 +144,7 @@ class Texture(_Object):
     def write(self, data, viewport=None):
         self._bind(); gl.pixelStorei(0x0CF5, 1); x, y, w, h = (0, 0, *self.size[:2]) if viewport is None else ((0, 0, *viewport) if len(viewport) == 2 else viewport)
         gl.texSubImage2D(self.target, 0, x, y, w, h, _FORMATS[self.components][1], 0x1401, _js(data))
-    def use(self, location=0): gl.activeTexture(0x84C0 + location); gl.bindTexture(self.target, self.glo)
+    def use(self, location=0): _units[location] = self; gl.activeTexture(0x84C0 + location); gl.bindTexture(self.target, self.glo)
 
 
 class Framebuffer(_Object):

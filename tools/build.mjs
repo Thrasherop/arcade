@@ -55,7 +55,7 @@ let pythonDir = null;
 async function pythonRuntime() {
   if (pythonDir) return pythonDir;
   const rt = json(R('runtimes/python/runtime.json')), cache = path.join(CACHE, 'pyodide'); fs.mkdirSync(cache, { recursive: true });
-  const layer = zipDir(R('runtimes/python'), (f) => f.endsWith('.py') && !f.includes('__pycache__'));
+  const layer = zipDir(R('runtimes/python'), (f) => /\.(py|ttf)$/.test(f) && !f.includes('__pycache__'));
   const name = `python-${sha(JSON.stringify(rt.files) + sha(layer)).slice(0, 12)}`, to = D('engine', name); fs.mkdirSync(to, { recursive: true });
   for (const [f, want] of Object.entries(rt.files)) {
     const c = path.join(cache, want);
@@ -70,6 +70,7 @@ async function pythonRuntime() {
   return (pythonDir = name);
 }
 
+const size = (f) => { const n = fs.statSync(D(f)).size; return n < 1e6 ? `${Math.ceil(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB`; };
 // The page around a Python game: the game brings game.zip, the arcade brings Python.
 function pythonPage(m) {
   const esc = (s) => s.replace(/[&<]/g, (c) => ({ '&': '&amp;', '<': '&lt;' })[c]);
@@ -117,14 +118,14 @@ async function addGame(src, id, r, { build, version, group = null }) {
   }
   const bytes = walk(out).filter((f) => !/\.(br|gz)$/.test(f)).reduce((n, f) => n + fs.statSync(f).size, 0), made = m.made ?? null;
   return { id, title: m.title, tagline: m.tagline ?? '', delivery: m.delivery, engine: m.engine ?? null, controls: m.controls ?? [], phone: !!m.phone, weight: m.weight ?? null,
-    live: !!m.live, note: m.note ?? null, colors: m.colors ?? null, url: m.delivery === 'web' ? `play/${id}/` : null, link: m.link ?? null, cover: m.cover ? `play/${id}/${m.cover}` : null,
+    live: !!m.live, note: m.note ?? null, colors: m.colors ?? null, url: m.delivery === 'web' ? `play/${id}/` : null, link: m.link ?? (has('download.zip') ? { label: `Download (${size(has('download.zip'))})`, url: has('download.zip') } : null), cover: m.cover ? `play/${id}/${m.cover}` : null,
     group, ...(r.showpiece ? { showpiece: true } : {}), version, build, engineId, bytes, keys: m.keys ?? null, about: m.about ?? null, made: made && group ? { ...made, prompt: `${group}.${made.prompt}` } : made,
     files: files.filter((f) => /[.](pck|zip)$/.test(f)).map((f) => `play/${id}/${f.replaceAll('\\', '/')}`), prompt: has('prompt.txt'), transcript: has('transcript.json') };
 }
 
 // The compare area: every implementation of every group, playable or not, oldest first.
 function compareData(all, prompts) {
-  const entries = all.filter((g) => g.group).map((g) => ({ id: g.id, ...g.made, title: g.title, tagline: g.tagline, play: g.url, cover: g.cover })).sort((a, b) => (a.date ?? '') < (b.date ?? '') ? -1 : 1);
+  const entries = all.filter((g) => g.group).map((g) => ({ id: g.id, ...g.made, title: g.title, tagline: g.tagline, play: g.url, link: g.link, cover: g.cover })).sort((a, b) => (a.date ?? '') < (b.date ?? '') ? -1 : 1);
   return entries.length ? { prompts, entries } : null;
 }
 
@@ -183,7 +184,7 @@ function stations(all, compare) {
   for (const g of all) {
     const e = g.made, p = g.group && compare.prompts.find((x) => x.id === e.prompt); draft = false; const prompt = text(g, 'prompt', '.txt', 'prompts') ?? p?.text, transcript = text(g, 'transcript', '.json', 'transcripts');
     out[g.url || !g.group ? g.id : 'entry:' + g.id] = { id: g.id, title: g.title, url: g.url, cover: g.cover, warm: g.files, about: { title: g.title, sub: e?.model, model: e?.model, picture: g.cover, text: g.tagline || null,
-      notes: [...(g.about ?? []), g.note, e?.note, e?.web_note, e?.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`].filter(Boolean), facts: e?.model ? facts(e) : null, controls: how(g), prompt, transcript, unreviewed: draft,
+      notes: [...(g.about ?? []), g.note, e?.note, e?.web_note, e?.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`, g.url && g.engine === 'python' && 'It runs in the browser with Pyodide (MPL 2.0) and pygame-ce (LGPL).'].filter(Boolean), facts: e?.model ? facts(e) : null, controls: how(g), prompt, transcript, unreviewed: draft,
       links: [g.link && { label: g.link.label, url: g.link.url }, g.group && { label: 'Compare with other models', url: `compare/#entry=${g.id}` }].filter(Boolean) } };
   }
   return out;
@@ -197,5 +198,5 @@ if (!FAST) for (const f of walk(DIST)) if (PACK.test(f)) compress(f);
 stampTimes(walk(DIST));
 for (const n of notes) console.log('  note: ' + n);
 if (problems.length) { console.error('\nProblems:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
-const size = walk(DIST).reduce((n, f) => n + fs.statSync(f).size, 0);
-console.log(`Built ${games.length} games into dist/ (${(size / 1e6).toFixed(0)} MB on disk) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+const total = walk(DIST).reduce((n, f) => n + fs.statSync(f).size, 0);
+console.log(`Built ${games.length} games into dist/ (${(total / 1e6).toFixed(0)} MB on disk) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

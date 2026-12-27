@@ -65,7 +65,7 @@ function card(e) {
     h('div', { class: 't' }, h('h3', {}, e.title), h('div', { class: 'm' }, e.model), e.note && h('p', {}, e.note), e.web_note && h('p', {}, e.web_note),
       e.variant && h('div', { class: 'tags' }, h('span', { class: 'tag' }, e.variant)),
       h('dl', {}, facts(e).slice(e.date ? 0 : 1).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))),
-    h('div', { class: 'foot' }, e.play && h('a', { class: 'btn', href: `../${e.play}` }, 'Play'),
+    h('div', { class: 'foot' }, e.play && h('a', { class: 'btn', href: `../${e.play}` }, 'Play'), e.link && h('a', { class: 'btn quiet', href: /^https:/.test(e.link.url) ? e.link.url : `../${e.link.url}` }, e.link.label),
       h('button', { class: 'quiet', 'aria-pressed': String(on), onclick: () => pick(e.id) }, on ? 'Picked' : 'Compare'), h('button', { class: 'quiet', onclick: () => details(e) }, 'More')));
 }
 function pick(id) {

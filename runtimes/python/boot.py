@@ -4,6 +4,7 @@ A desktop game loops forever and never gives the browser a turn. Here pygame.dis
 pauses the whole Python program until the next animation frame (this needs JSPI, see the page).
 """
 import os, runpy, sys, types
+os.environ["SDL_MOUSE_FOCUS_CLICKTHROUGH"] = "1"      # the click that brings the window to the front also counts
 import js, pygame
 from pyodide.ffi import run_sync
 
@@ -44,6 +45,28 @@ class Clock:                       # the browser already limits the frame rate, 
 
 
 pygame.time.Clock = Clock
+
+# A browser has no installed fonts. These free ones answer to the names the games ask for: Selawik has the same
+# letter widths as Segoe UI. Any other name gets pygame's own font, as on a computer without it.
+_FONTS = {"segoeui": ("selawk.ttf", "selawkb.ttf"), "selawik": ("selawk.ttf", "selawkb.ttf"),
+          "consolas": ("DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf"), "dejavusansmono": ("DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf")}
+
+
+def match_font(name, bold=False, italic=False):
+    for n in name.split(",") if isinstance(name, str) else name or ():
+        n = (n.decode() if isinstance(n, bytes) else n).lower().replace(" ", "").replace("-", "")
+        if n in _FONTS: return "/arcade/fonts/" + _FONTS[n][bool(bold)]
+    return None
+
+
+def SysFont(name, size, bold=False, italic=False, constructor=None):
+    path = match_font(name, bold, italic); f = (constructor or (lambda p, s, *a: pygame.font.Font(p, s)))(path, int(size), bold, italic)
+    if bold and not path: f.set_bold(True)
+    if italic: f.set_italic(True)
+    return f
+
+
+pygame.font.match_font, pygame.font.SysFont = match_font, SysFont
 pygame.time.wait = pygame.time.delay = lambda ms: (run_sync(js.arcadeSleep(ms)), ms)[1]
 
 

@@ -24,7 +24,7 @@ To run the arcade by itself instead, follow all the steps, and set `"url": null`
 
 Each comes from its own repo's published release. Comet Catch and the AI-built platformers aren't published yet, so the first image would have only Orrery. For each of them:
 
-1. create the repo on GitHub and push the local one, including `.github/workflows/release.yml`.
+1. make sure the repo is on GitHub with its workflow at `.github/workflows/release.yml`. In the platformers' repo it waits in `docs/release-workflow.yml`.
 2. Push the tag `v1.0.0`. The workflow builds it and publishes the package.
 3. Make the package public, then remove `"optional": true` from its line in `games.json`.
 
