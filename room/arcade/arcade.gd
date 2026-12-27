@@ -72,7 +72,7 @@ func _row(list: Array, z: float) -> float:
 	return z - ceilf(list.size() / 2.0) * STEP
 
 func _cabinet(c: Node3D, d: Dictionary) -> void:
-	Build.solid(c, Vector3(0, 0.97, 0), Vector3(0.96, 1.94, 0.92))
+	Build.solid(c, Vector3(0, 0.97, 0), Vector3(STEP, 1.94, 0.92))      # as wide as its place, so nobody gets stuck between two
 	if d.is_empty():
 		var w := Build.piece(M + "cabinet_worn.glb", {"main": "2a2733", "accent": "4a4558"}, Vector3(0.94, 1.94, 0.8)); c.add_child(w); var at := w.find_child("text", true, false) as Node3D
 		if at: var t := Build.label("YOUR GAME\nHERE", plain, 0.4, 0.2, Color.html("2a2733")); t.transform = at.transform.orthonormalized().translated_local(Vector3(0, 0, 0.006)); t.basis = Basis(Vector3.RIGHT, Vector3(0, 0.9813, -0.1927), Vector3(0, 0.1927, 0.9813)); c.add_child(t)
@@ -160,7 +160,7 @@ func _shell() -> void:
 
 func watch(p: Vector3, is_here: bool) -> void:
 	in_front = p.z > z_start - 0.6
-	var near := p.z < 7.0 and p.z > z_end - 6.0 and absf(p.x) < 9.0; visible = near      # nothing is drawn while you are elsewhere
+	var near := p.z < 11.0 and p.z > z_end - 6.0 and absf(p.x) < 9.0; visible = near      # nothing is drawn while you are elsewhere
 	if near and not covers.is_empty() and host.js: _fetch_covers()
 	for l in lights: l.visible = near and absf(l.position.z - p.z) < 14.0
 	var want := ""
