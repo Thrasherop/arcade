@@ -1,0 +1,21 @@
+{
+  "about": "One entry per game. 'from' is a published image (ghcr.io/owner/name:tag) or a folder in this repo. See docs/ADD-A-GAME.md.",
+  "games": [
+    {"id": "orrery", "from": "ghcr.io/thrasherop/orrery_game:latest", "manifest": "manifests/orrery"},
+    {"id": "comet-catch", "from": "./examples/comet-catch"},
+    {"id": "gnomon", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/gnomon", "manifest": "manifests/gnomon", "compare": "gnomon-claude-opus-5-5", "optional": true},
+    {"id": "please-leave-a-gap", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/please-leave-a-gap", "manifest": "manifests/please-leave-a-gap", "compare": "please-leave-a-gap-gpt-6-astra", "optional": true},
+    {"id": "dear-odile", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/dear-odile", "manifest": "manifests/dear-odile", "compare": "dear-odile-claude-opus-5-6", "optional": true},
+    {"id": "the-hem-of-the-sea", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/the-hem-of-the-sea", "manifest": "manifests/the-hem-of-the-sea", "compare": "the-hem-of-the-sea-gpt-6-3-astra", "optional": true},
+    {"id": "dear-odile-v2", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/dear-odile-v2", "manifest": "manifests/dear-odile-v2", "compare": "dear-odile-v2-claude-opus-5-6", "optional": true},
+    {"id": "skybound", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/skybound", "manifest": "manifests/skybound", "compare": "skybound-gpt-6-3-astra", "optional": true},
+    {"id": "skybound-v2", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/skybound-v2", "manifest": "manifests/skybound-v2", "compare": "skybound-v2-gpt-6-3-astra", "optional": true},
+    {"id": "skyhop", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/skyhop", "manifest": "manifests/skyhop", "compare": "skyhop-claude-opus-5-5", "optional": true},
+    {"id": "skyhop-v2", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/skyhop-v2", "manifest": "manifests/skyhop-v2", "compare": "skyhop-v2-claude-opus-5-5", "optional": true},
+    {"id": "skybound-opus", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/skybound-opus", "manifest": "manifests/skybound-opus", "compare": "skybound-claude-opus-5-6", "optional": true},
+    {"id": "skybound-opus-v2", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/skybound-opus-v2", "manifest": "manifests/skybound-opus-v2", "compare": "skybound-v2-claude-opus-5-6", "optional": true},
+    {"id": "astra-sky-runner", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/astra-sky-runner", "manifest": "manifests/astra-sky-runner", "compare": "astra-sky-runner-gpt-6-3-astra", "optional": true},
+    {"id": "platformer-sonnet-4", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/platformer-sonnet-4", "manifest": "manifests/platformer-sonnet-4", "compare": "claude-sonnet-4-2025-08-05-22-34", "optional": true},
+    {"id": "platformer-claude-may-2025", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/platformer-claude-may-2025", "manifest": "manifests/platformer-claude-may-2025", "compare": "claude-2025-05-22-15-26", "optional": true}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "dear-odile",
+  "title": "Dear Odile,",
+  "tagline": "A precision platformer about the comma at the end of the title.",
+  "engine": "godot",
+  "controls": ["keyboard", "mouse", "gamepad"],
+  "phone": false,
+  "weight": "medium",
+  "cover": "cover.webp",
+  "colors": ["#27406b", "#e4572e"],
+  "note": "The web version is missing the desktop version's ink-outline effect."
+}

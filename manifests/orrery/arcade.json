@@ -1,0 +1,11 @@
+{
+  "id": "orrery",
+  "title": "Orrery",
+  "tagline": "An interactive solar system. Add your own planets and watch gravity respond.",
+  "engine": "godot",
+  "controls": ["mouse", "keyboard", "touch"],
+  "phone": true,
+  "weight": "medium",
+  "cover": "cover.webp",
+  "colors": ["#14213d", "#fca311"]
+}

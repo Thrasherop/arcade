@@ -1,0 +1,17 @@
+{
+  "id": "skybound",
+  "title": "SKYBOUND",
+  "tagline": "Six neon stages above the clouds.",
+  "engine": "python",
+  "controls": [
+    "keyboard",
+    "mouse"
+  ],
+  "phone": false,
+  "weight": "heavy",
+  "cover": "cover.webp",
+  "colors": [
+    "#0d3b45",
+    "#6bffdf"
+  ]
+}

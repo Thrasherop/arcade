@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Arcade: all games</title>
+<meta name="description" content="Browser games, and the same game made by different AI models.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+<header><h1>The Arcade</h1><nav><a href="../room/" id="room" hidden>Walk around in 3D</a><a href="../compare/">Compare AI models</a></nav></header>
+<main>
+  <h2>Games</h2>
+  <div class="grid" id="games"></div>
+  <section id="ai" hidden><h2>Same prompt, different AI</h2>
+  <p class="sub">Each of these came from giving one prompt to a different model. <a href="../compare/">See them side by side.</a></p>
+  <div class="grid" id="versus"></div></section>
+</main>
+<footer></footer>
+<script type="module">
+import { h } from '../shared/dom.js';
+const c = await (await fetch('../catalog.json')).json();
+const phone = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
+const engine = { html: 'Opens instantly', godot: 'Godot', python: 'Python, needs Chrome or Edge' };
+const card = (g) => h('a', { class: 'card', href: `../${g.url}` },
+  h('img', { src: `../${g.cover}`, alt: '', loading: 'lazy', width: 640, height: 360 }),
+  h('div', { class: 't' }, h('h3', {}, g.title), h('p', {}, g.tagline),
+    h('div', { class: 'tags' },
+      phone && (g.phone ? h('span', { class: 'tag ok' }, 'Works on phones') : h('span', { class: 'tag warn' }, 'Needs a keyboard')),
+      h('span', { class: 'tag' }, engine[g.engine] ?? g.engine), g.weight === 'heavy' && h('span', { class: 'tag' }, 'Best on a fast computer'))));
+const order = (a, b) => phone ? b.phone - a.phone : 0;
+document.getElementById('games').append(...c.games.filter((g) => !g.compare).sort(order).map(card));
+const vs = c.games.filter((g) => g.compare);
+if (vs.length) { document.getElementById('ai').hidden = false; document.getElementById('versus').append(...vs.sort(order).map(card)); }
+if (c.room) { const a = document.getElementById('room'); a.hidden = false; a.onclick = () => localStorage.setItem('arcade:view', 'room'); }
+</script>
+</body>
+</html>

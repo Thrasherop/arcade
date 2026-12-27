@@ -1,0 +1,17 @@
+{
+  "id": "skyhop-v2",
+  "title": "SKYHOP v2",
+  "tagline": "Climb a platform cloud to the portal high above.",
+  "engine": "python",
+  "controls": [
+    "keyboard",
+    "mouse"
+  ],
+  "phone": false,
+  "weight": "heavy",
+  "cover": "cover.webp",
+  "colors": [
+    "#274a1e",
+    "#8fd0ff"
+  ]
+}

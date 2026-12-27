@@ -1,0 +1,17 @@
+{
+  "id": "skybound-opus",
+  "title": "Skybound",
+  "tagline": "Floating islands, coins and a very large hammer.",
+  "engine": "python",
+  "controls": [
+    "keyboard",
+    "mouse"
+  ],
+  "phone": false,
+  "weight": "heavy",
+  "cover": "cover.webp",
+  "colors": [
+    "#234e7a",
+    "#ffd84a"
+  ]
+}

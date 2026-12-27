@@ -1,0 +1,11 @@
+{
+  "id": "please-leave-a-gap",
+  "title": "Please Leave a Gap",
+  "tagline": "Walk a drawing into existence. Five requests about what a bridge can do.",
+  "engine": "godot",
+  "controls": ["keyboard"],
+  "phone": false,
+  "weight": "medium",
+  "cover": "cover.webp",
+  "colors": ["#1d3b47", "#8ee0b5"]
+}

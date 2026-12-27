@@ -1,0 +1,17 @@
+{
+  "id": "astra-sky-runner",
+  "title": "Astra Sky Runner",
+  "tagline": "A blaster, a double jump and gardens in the sky.",
+  "engine": "python",
+  "controls": [
+    "keyboard",
+    "mouse"
+  ],
+  "phone": false,
+  "weight": "heavy",
+  "cover": "cover.webp",
+  "colors": [
+    "#1b4c66",
+    "#33c9ff"
+  ]
+}

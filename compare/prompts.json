@@ -1,0 +1,10 @@
+{
+  "prompts": [
+    { "id": "prompt-2", "title": "A unique 3D puzzle platformer in Godot", "made_in": "Godot",
+      "about": "Design, build and playtest a complete 3D platformer around one original mechanic." },
+    { "id": "prompt-1", "title": "A procedural 3D first-person platformer in Python", "made_in": "Python with OpenGL",
+      "about": "Turn a one-page README into a playable game: endless generated platforms, first-person camera, physics and a goal to reach." },
+    { "id": "prompt-0", "title": "The earlier, longer version of the Python prompt", "made_in": "Python with OpenGL",
+      "about": "An 11-section specification from May 2025. It led to the shorter prompt above." }
+  ]
+}

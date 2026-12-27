@@ -1,0 +1,12 @@
+{
+  "id": "comet-catch",
+  "title": "Comet Catch",
+  "tagline": "Slide the dish, catch the comets, dodge the junk.",
+  "engine": "html",
+  "controls": ["keyboard", "mouse", "touch"],
+  "phone": true,
+  "weight": "light",
+  "live": true,
+  "cover": "cover.png",
+  "colors": ["#16324f", "#ffd166"]
+}

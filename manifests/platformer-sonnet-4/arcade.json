@@ -1,0 +1,17 @@
+{
+  "id": "platformer-sonnet-4",
+  "title": "3D Platformer (Sonnet 4)",
+  "tagline": "A procedural first-person platformer.",
+  "engine": "python",
+  "controls": [
+    "keyboard",
+    "mouse"
+  ],
+  "phone": false,
+  "weight": "heavy",
+  "cover": "cover.webp",
+  "colors": [
+    "#5b2f22",
+    "#ff9e6b"
+  ]
+}

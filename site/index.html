@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Arcade</title>
+<script>
+// Computers that can handle it start in the 3D room; phones, slow machines and anyone who chose it get the plain menu.
+const want = localStorage.getItem('arcade:view');
+const small = matchMedia('(pointer:coarse)').matches || innerWidth < 800;
+const weak = (navigator.deviceMemory && navigator.deviceMemory < 4) || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion:reduce)').matches;
+location.replace((want ? want === 'room' : !small && !weak) ? 'room/' : 'list/');
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=list/"></noscript>
+</head>
+<body><a href="list/">Go to the games</a></body>
+</html>

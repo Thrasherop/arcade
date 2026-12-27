@@ -1,0 +1,17 @@
+{
+  "id": "skyhop",
+  "title": "SKYHOP",
+  "tagline": "Hop through endless generated levels.",
+  "engine": "python",
+  "controls": [
+    "keyboard",
+    "mouse"
+  ],
+  "phone": false,
+  "weight": "heavy",
+  "cover": "cover.webp",
+  "colors": [
+    "#274a1e",
+    "#9be36b"
+  ]
+}

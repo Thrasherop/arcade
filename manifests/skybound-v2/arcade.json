@@ -1,0 +1,17 @@
+{
+  "id": "skybound-v2",
+  "title": "SKYBOUND v2",
+  "tagline": "Pick a route up a sprawling cloud of platforms.",
+  "engine": "python",
+  "controls": [
+    "keyboard",
+    "mouse"
+  ],
+  "phone": false,
+  "weight": "heavy",
+  "cover": "cover.webp",
+  "colors": [
+    "#0d3b45",
+    "#ffd63b"
+  ]
+}

@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+// Assembles the finished site into dist/. Needs Node 20+ and tar; nothing to install.
+//   node tools/build.mjs            everything, compressed (what the image uses)
+//   node tools/build.mjs --fast     skip compression, for quick local changes
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
+import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
+import { resolveImage, extractImage } from './registry.mjs';
+import { zipDir } from './zip.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = path.join(ROOT, 'dist'), CACHE = path.join(ROOT, '.cache');
+const FAST = process.argv.includes('--fast');
+const R = (...p) => path.join(ROOT, ...p), D = (...p) => path.join(DIST, ...p);
+const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+const sha = (b) => createHash('sha256').update(b).digest('hex');
+const problems = [], notes = [];
+
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+
+function checkManifest(m, id) {
+  const bad = (s) => problems.push(`${id}: arcade.json: ${s}`);
+  if (m.id !== id) bad(`id is "${m.id}" but games.json says "${id}"`);
+  if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(id)) bad('id must be lowercase letters, digits and dashes');
+  for (const k of ['title', 'tagline', 'engine', 'cover']) if (typeof m[k] !== 'string' || !m[k]) bad(`"${k}" is missing`);
+  if (!['light', 'medium', 'heavy'].includes(m.weight)) bad('"weight" must be light, medium or heavy');
+  if (typeof m.phone !== 'boolean') bad('"phone" must be true or false');
+}
+
+// Every Godot game of the same version ships an identical ~40 MB engine. Keep one copy at
+// engine/<hash>/, so a visitor downloads it once however many games they open.
+function shareGodotEngine(dir, html, id) {
+  const m = /const GODOT_CONFIG = (\{.*?\});/s.exec(html);
+  if (!m) return { html };
+  const cfg = JSON.parse(m[1]), exe = cfg.executable, own = ['.js', '.wasm', '.audio.worklet.js', '.audio.position.worklet.js'];
+  if (/[/\\]/.test(exe) || !own.slice(0, 2).every((x) => fs.existsSync(path.join(dir, exe + x)))) return { html };
+  const hash = sha(Buffer.concat(own.map((x) => path.join(dir, exe + x)).filter(fs.existsSync).map((f) => fs.readFileSync(f)))).slice(0, 12);
+  const to = D('engine', hash); fs.mkdirSync(to, { recursive: true });
+  for (const x of own) for (const z of ['', '.br', '.gz']) {
+    const f = path.join(dir, exe + x + z); if (!fs.existsSync(f)) continue;
+    const t = path.join(to, 'godot' + x + z); if (!fs.existsSync(t)) fs.copyFileSync(f, t); fs.rmSync(f);
+  }
+  const base = `../../engine/${hash}/godot`, sizes = {};
+  for (const [k, v] of Object.entries(cfg.fileSizes ?? {})) sizes[k === exe + '.wasm' ? base + '.wasm' : k] = v;
+  Object.assign(cfg, { executable: base, mainPack: cfg.mainPack ?? exe + '.pck', fileSizes: sizes });
+  // onExit makes a game's own Quit button return to the arcade instead of leaving a dead screen.
+  html = html.replace(m[0], () => `const GODOT_CONFIG = Object.assign(${JSON.stringify(cfg)}, { onExit: () => window.arcadeBridge && window.arcadeBridge.exit() });`)
+    .replace(`src="${exe}.js"`, `src="${base}.js"`);
+  if (cfg.ensureCrossOriginIsolationHeaders && /GODOT_THREADS_ENABLED = true/.test(html)) problems.push(`${id}: exported with threads. Turn off "Thread Support" in the Web export (see docs/MAKE-A-GAME.md).`);
+  return { html, engine: hash };
+}
+
+// Python games all use one copy of Python (Pyodide) plus our OpenGL layer, in engine/python-<hash>/.
+let pythonDir = null;
+async function pythonRuntime() {
+  if (pythonDir) return pythonDir;
+  const rt = json(R('runtimes/python/runtime.json')), cache = path.join(CACHE, 'pyodide'); fs.mkdirSync(cache, { recursive: true });
+  const layer = zipDir(R('runtimes/python'), (f) => f.endsWith('.py') && !f.includes('__pycache__'));
+  const name = `python-${sha(JSON.stringify(rt.files) + sha(layer)).slice(0, 12)}`, to = D('engine', name); fs.mkdirSync(to, { recursive: true });
+  for (const [f, want] of Object.entries(rt.files)) {
+    const c = path.join(cache, want);
+    if (!fs.existsSync(c)) {
+      const r = await fetch(rt.from + f); if (!r.ok) throw new Error(`Pyodide ${f}: ${r.status}`);
+      const b = Buffer.from(await r.arrayBuffer()); if (sha(b) !== want) throw new Error(`Pyodide ${f}: wrong hash, not using it`);
+      fs.writeFileSync(c, b);
+    }
+    fs.copyFileSync(c, path.join(to, f));
+  }
+  fs.writeFileSync(path.join(to, 'arcade.zip'), layer);
+  return (pythonDir = name);
+}
+
+async function addGame(g, local) {
+  const work = path.join(CACHE, 'work', g.id); fs.rmSync(work, { recursive: true, force: true });
+  let src, build = null;
+  if (local[g.id]) { src = R(local[g.id]); notes.push(`${g.id}: using the local folder from games.local.json`); }
+  else if (/^\.\.?\//.test(g.from)) src = R(g.from);
+  else {
+    const img = await resolveImage(g.from); build = img.digest;
+    src = await extractImage(img, g.path ?? '/srv', work, path.join(CACHE, 'layers'));
+  }
+  const files = walk(src).map((f) => path.relative(src, f)).filter((f) => !/(^|[\\/])(\.git|node_modules)([\\/]|$)|^Dockerfile$|\.import$/.test(f));
+  if (!files.includes('index.html')) throw new Error(`${g.id}: no index.html`);
+  const out = D('play', g.id);
+  for (const f of files) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.copyFileSync(path.join(src, f), path.join(out, f)); }
+  if (g.manifest) for (const f of fs.readdirSync(R(g.manifest))) if (!fs.existsSync(path.join(out, f))) fs.copyFileSync(R(g.manifest, f), path.join(out, f));
+  if (!fs.existsSync(path.join(out, 'arcade.json'))) throw new Error(`${g.id}: no arcade.json in the game or in manifests/`);
+  const m = json(path.join(out, 'arcade.json')); checkManifest(m, g.id);
+  if (m.cover && !fs.existsSync(path.join(out, m.cover))) problems.push(`${g.id}: cover "${m.cover}" is missing`);
+
+  const page = path.join(out, 'index.html'); let html = fs.readFileSync(page, 'utf8');
+  for (const [, u] of html.matchAll(/(?:src|href)="(\/[^/"][^"]*)"/g)) problems.push(`${g.id}: index.html uses the absolute path ${u}; use a relative one`);
+  const r = shareGodotEngine(out, html, g.id); html = r.html;
+  if (html.includes('../../engine/python/')) { r.engine = await pythonRuntime(); html = html.replaceAll('../../engine/python/', `../../engine/${r.engine}/`); }
+  html = html.replace(/<head[^>]*>/i, (h) => `${h}\n<script src="../../shared/bridge.js" data-game="${g.id}"></script>`);
+  if (!html.includes('shared/bridge.js')) problems.push(`${g.id}: index.html has no <head>`);
+  fs.writeFileSync(page, html); for (const z of ['.br', '.gz']) fs.rmSync(page + z, { force: true });
+  const bytes = walk(out).filter((f) => !/\.(br|gz)$/.test(f)).reduce((n, f) => n + fs.statSync(f).size, 0);
+  return { id: g.id, title: m.title, tagline: m.tagline, engine: m.engine, controls: m.controls ?? [], phone: m.phone, weight: m.weight,
+    live: !!m.live, note: m.note ?? null, colors: m.colors ?? ['#222233', '#ff4fd8'], url: `play/${g.id}/`, cover: `play/${g.id}/${m.cover}`,
+    compare: g.compare ?? null, build, engineId: r.engine ?? null, bytes };
+}
+
+function compareData(games) {
+  const file = R('compare/entries.json'); if (!fs.existsSync(file)) return null;
+  const { entries, source } = json(file), extra = json(R('compare/extra.json')), prompts = json(R('compare/prompts.json')).prompts;
+  const byEntry = new Map(games.filter((g) => g.compare).map((g) => [g.compare, g]));
+  for (const id of [...byEntry.keys(), ...Object.keys(extra.entries)]) if (!entries.some((e) => e.id === id)) notes.push(`compare: "${id}" is not in compare/entries.json yet, so it has no comparison card (import the newer metadata.json)`);
+  const list = entries.map((e) => {
+    const g = byEntry.get(e.id), x = extra.entries[e.id] ?? {};
+    const shot = ['webp', 'png', 'jpg'].map((t) => `shots/${e.id}.${t}`).find((f) => fs.existsSync(R('compare', f)));
+    if (!extra.entries[e.id]) notes.push(`compare: ${e.id} has no line in compare/extra.json yet (fine, it just has no note)`);
+    return { ...e, ...x, play: g?.url ?? null, title: g?.title ?? e.name, cover: g?.cover ?? (shot ? `compare/${shot}` : null) };
+  });
+  if (fs.existsSync(R('compare/shots'))) fs.cpSync(R('compare/shots'), D('compare/shots'), { recursive: true });
+  return { source, prompts, entries: list };
+}
+
+const PACK = /\.(wasm|js|mjs|html|css|json|svg|pck|txt|webmanifest|py|glsl|data)$/;
+function compress(file) {
+  const raw = fs.readFileSync(file); if (raw.length < 900) return;
+  for (const [ext, name, fn] of [
+    ['.br', 'br', () => zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })],
+    ['.gz', 'gz', () => zlib.gzipSync(raw, { level: 9 })]]) {
+    if (fs.existsSync(file + ext)) continue;
+    const c = path.join(CACHE, name, sha(raw)); fs.mkdirSync(path.dirname(c), { recursive: true });
+    if (!fs.existsSync(c)) fs.writeFileSync(c, fn());
+    if (fs.statSync(c).size < raw.length * 0.95) fs.copyFileSync(c, file + ext);
+  }
+}
+
+// Caddy's ETag is made from size + modified time. Deriving the time from the content means an unchanged
+// file keeps its ETag across rebuilds (visitors get a 304), and a changed one always gets a new ETag.
+function stampTimes(files) {
+  for (const f of files) {
+    const h = parseInt(sha(fs.readFileSync(f)).slice(0, 7), 16);   // up to 8.5 years of seconds
+    const t = 1500000000 + h; fs.utimesSync(f, t, t);
+  }
+}
+
+const t0 = Date.now();
+fs.rmSync(DIST, { recursive: true, force: true }); fs.mkdirSync(DIST, { recursive: true });
+fs.cpSync(R('site'), DIST, { recursive: true });
+const local = fs.existsSync(R('games.local.json')) && !process.argv.includes('--no-local') ? json(R('games.local.json')) : {};
+const games = [];
+for (const g of json(R('games.json')).games) {
+  try { games.push(await addGame(g, local)); console.log(`  + ${g.id}`); }
+  catch (e) { fs.rmSync(D('play', g.id), { recursive: true, force: true }); if (g.optional) notes.push(`${g.id}: left out (${e.message})`); else problems.push(e.message); }
+}
+const room = R('room/build');
+if (fs.existsSync(path.join(room, 'index.html'))) {
+  fs.cpSync(room, D('room'), { recursive: true, filter: (f) => !f.endsWith('.import') });
+  // The room sits one level down, so give the engine sharing step the same depth as a game by moving it to play-level paths.
+  const page = D('room/index.html'); const r = shareGodotEngine(D('room'), fs.readFileSync(page, 'utf8'), 'room');
+  fs.writeFileSync(page, r.html.replaceAll('../../engine/', '../engine/'));
+} else notes.push('room/build is missing, so only the plain menu is included (run tools/build-room)');
+const site = json(R('site.json'));
+fs.writeFileSync(D('catalog.json'), JSON.stringify({ ...site, room: fs.existsSync(D('room/index.html')), games, compare: compareData(games) }));
+if (!FAST) for (const f of walk(DIST)) if (PACK.test(f)) compress(f);
+stampTimes(walk(DIST));
+for (const n of notes) console.log('  note: ' + n);
+if (problems.length) { console.error('\nProblems:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
+const size = walk(DIST).reduce((n, f) => n + fs.statSync(f).size, 0);
+console.log(`Built ${games.length} games into dist/ (${(size / 1e6).toFixed(0)} MB on disk) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

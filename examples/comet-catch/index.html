@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comet Catch</title>
+<style>
+  html,body{margin:0;height:100%;background:#070b1a;overflow:hidden;touch-action:none}
+  canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Comet Catch. Left and right arrows move, Space starts."></canvas>
+<script>
+// Comet Catch: a deliberately tiny game with no build step and no libraries.
+// ?attract=1 makes it play itself in silence, for the screen of an arcade cabinet.
+const W = 640, H = 360, SAVE = 'comet-catch:best';
+const attract = new URLSearchParams(location.search).has('attract');
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let best = 0; try { best = +localStorage.getItem(SAVE) || 0; } catch {}
+let state = attract ? 'play' : 'title', x = W/2, tx = null, score = 0, lives = 3, t = 0, next = 0, things = [], sparks = [];
+const keys = new Set(), stars = Array.from({length: 70}, () => [Math.random()*W, Math.random()*H, Math.random()*1.5+.4]);
+
+let ac = null;
+function beep(f, d = .09, type = 'square') {
+  if (attract) return;
+  try {
+    ac ??= new AudioContext(); ac.resume();
+    const o = ac.createOscillator(), v = ac.createGain();
+    o.type = type; o.frequency.value = f; v.gain.setValueAtTime(.06, ac.currentTime);
+    v.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+    o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  } catch {}
+}
+function start() { state = 'play'; score = 0; lives = 3; t = 0; next = 0; things = []; x = W/2; tx = null; beep(440); }
+function end() {
+  if (attract) return start();
+  state = 'over'; beep(110, .5, 'sawtooth');
+  if (score > best) { best = score; try { localStorage.setItem(SAVE, best); } catch {} }
+}
+addEventListener('keydown', e => {
+  if (attract) return;
+  keys.add(e.code);
+  if (['ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+  if ((e.code === 'Space' || e.code === 'Enter') && state !== 'play' && !e.repeat) start();
+  tx = null;
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+const px = e => (e.clientX - (innerWidth - W*scale())/2) / scale();
+const scale = () => Math.min(innerWidth / W, innerHeight / H);
+cv.addEventListener('pointerdown', e => { if (attract) return; if (state !== 'play') start(); tx = px(e); });
+cv.addEventListener('pointermove', e => { if (!attract && state === 'play') tx = px(e); });
+
+function step(dt) {
+  t += dt;
+  for (const s of stars) { s[1] += s[2]*20*dt; if (s[1] > H) { s[1] = 0; s[0] = Math.random()*W; } }
+  for (const p of sparks) { p.x += p.vx*dt; p.y += p.vy*dt; p.l -= dt; }
+  sparks = sparks.filter(p => p.l > 0);
+  if (state !== 'play') return;
+  let dir = (keys.has('ArrowRight')||keys.has('KeyD')) - (keys.has('ArrowLeft')||keys.has('KeyA'));
+  if (attract) {
+    const aim = things.filter(o => !o.bad).sort((a,b) => b.y-a.y)[0];
+    const bad = things.find(o => o.bad && o.y > 230 && Math.abs(o.x-x) < 50);
+    dir = bad ? Math.sign(x-bad.x)||1 : aim ? Math.max(-1, Math.min(1, (aim.x-x)/18)) : 0;
+  } else if (tx !== null) dir = Math.max(-1, Math.min(1, (tx-x)/14));
+  x = Math.max(34, Math.min(W-34, x + dir*430*dt));
+  if (t > next) {
+    next = t + Math.max(.28, .85 - t*.008);
+    things.push({x: 20+Math.random()*(W-40), y: -12, v: 105+Math.random()*60+t*2, bad: Math.random() < .28, r: Math.random()*6});
+  }
+  for (const o of things) {
+    o.y += o.v*dt; o.r += dt*3;
+    if (!o.dead && o.y > H-42 && o.y < H-18 && Math.abs(o.x-x) < 36) {
+      o.dead = true;
+      if (o.bad) { lives--; beep(140, .2, 'sawtooth'); } else { score++; beep(500+score%8*70); }
+      for (let i = 0; i < 12; i++) sparks.push({x:o.x, y:o.y, vx:(Math.random()-.5)*220, vy:-Math.random()*180, l:.5, c:o.bad?'#ef476f':'#ffd166'});
+    } else if (!o.dead && o.y > H+10) { o.dead = true; if (!o.bad) { lives--; beep(180, .15); } }
+  }
+  things = things.filter(o => !o.dead);
+  if (lives <= 0) end();
+}
+function text(s, y, size, c = '#fff', a = 'center', X = W/2) { g.font = `bold ${size}px ui-monospace,Consolas,monospace`; g.textAlign = a; g.fillStyle = c; g.fillText(s, X, y); }
+function draw() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth*dpr), h = Math.round(innerHeight*dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const s = Math.min(w/W, h/H);
+  g.setTransform(1,0,0,1,0,0); g.fillStyle = '#070b1a'; g.fillRect(0,0,w,h);
+  g.setTransform(s,0,0,s,(w-W*s)/2,(h-H*s)/2);
+  g.save(); g.beginPath(); g.rect(0,0,W,H); g.clip();
+  const sky = g.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#0b1030'); sky.addColorStop(1,'#2a1a4a'); g.fillStyle = sky; g.fillRect(0,0,W,H);
+  g.fillStyle = '#cfe3ff'; for (const [a,b,r] of stars) g.fillRect(a,b,r,r);
+  for (const o of things) {
+    if (o.bad) { g.save(); g.translate(o.x,o.y); g.rotate(o.r); g.fillStyle = '#8d99ae'; g.fillRect(-9,-6,18,12); g.fillStyle = '#ef476f'; g.fillRect(-3,-9,6,18); g.restore(); }
+    else { const tail = g.createLinearGradient(o.x,o.y-46,o.x,o.y); tail.addColorStop(0,'#ffd16600'); tail.addColorStop(1,'#ffd166'); g.fillStyle = tail; g.beginPath(); g.moveTo(o.x,o.y-46); g.lineTo(o.x+8,o.y); g.lineTo(o.x-8,o.y); g.fill(); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(o.x,o.y,8,0,7); g.fill(); }
+  }
+  for (const p of sparks) { g.globalAlpha = Math.max(0,p.l*2); g.fillStyle = p.c; g.fillRect(p.x,p.y,3,3); } g.globalAlpha = 1;
+  g.strokeStyle = '#06d6a0'; g.lineWidth = 6; g.beginPath(); g.arc(x,H-52,34,.35,Math.PI-.35); g.stroke(); g.fillStyle = '#06d6a0'; g.fillRect(x-3,H-20,6,14);
+  text(`SCORE ${score}`, 26, 16, '#fff', 'left', 14); text(`BEST ${best}`, 26, 16, '#ffd166', 'right', W-14); text('♥'.repeat(Math.max(0,lives)), 26, 16, '#ef476f');
+  if (attract && t%1.4 < .9) text('INSERT COIN', H-80, 20, '#ffd166');
+  if (state === 'title') { text('COMET CATCH', 150, 46, '#ffd166'); text('arrows, mouse or finger  ·  space or tap to start', 190, 14); }
+  if (state === 'over') { text('GAME OVER', 150, 42, '#ef476f'); text(`${score} caught  ·  space or tap to go again`, 190, 14); }
+  g.restore();
+}
+let last = performance.now();
+function loop(now) { step(Math.min(.05, Math.max(0, (now-last)/1000))); last = now; draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+window.__cc = { get state() { return state; }, get score() { return score; }, get x() { return x; } }; // read by the tests
+cv.focus();
+</script>
+</body>
+</html>

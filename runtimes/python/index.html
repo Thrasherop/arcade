@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#eee;font:16px system-ui,sans-serif}
+#stage{position:absolute;inset:0;margin:auto;aspect-ratio:16/9;max-width:100vw;max-height:100vh;width:min(100vw,177.78vh)}
+#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;outline:none}
+#canvas{opacity:0}#canvas.flat{opacity:1}
+#status{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:20px;background:#101018}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas><canvas id="canvas" tabindex="0"></canvas></div>
+<div id="status"><progress id="status-progress" max="100" value="0"></progress><div id="status-text">Loading Python…</div><div id="status-notice"></div></div>
+<script type="module">
+import { loadPyodide } from '__RUNTIME__/pyodide.mjs';
+const $ = (id) => document.getElementById(id), cv = $('canvas'), glc = $('gl');
+const say = (t, v) => { $('status-text').textContent = t; if (v) $('status-progress').value = v; };
+window.arcadeGL2 = __GL2__;
+window.arcadeGL = glc.getContext(window.arcadeGL2 ? 'webgl2' : 'webgl', { antialias: true, depth: true, alpha: false, preserveDrawingBuffer: false });
+arcadeGL?.getExtension('OES_standard_derivatives'); arcadeGL?.getExtension('OES_element_index_uint');
+window.arcadeSize = (w, h) => { glc.width = w; glc.height = h; arcadeGL.viewport(0, 0, w, h); };
+let first = true; window.arcadeStats = { frames: 0 };
+window.arcadeFrame = () => new Promise((r) => requestAnimationFrame(() => { if (first) { first = false; $('status').remove(); cv.focus(); } arcadeStats.frames++; r(); }));
+window.arcadeSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+try {
+  if (!('Suspending' in WebAssembly)) throw new Error("This game needs a newer browser. Current Chrome and Edge work.");
+  if (!arcadeGL) throw new Error("This browser can't show 3D pages.");
+  const py = await loadPyodide({ indexURL: new URL('__RUNTIME__/', location.href).href }); say('Loading libraries…', 40);
+  await py.loadPackage(__PACKAGES__); say('Unpacking the game…', 80);
+  py.canvas.setCanvas2D(cv);
+  for (const [zip, dir] of [['__RUNTIME__/arcade.zip', '/arcade'], ['game.zip', '/game']]) py.unpackArchive(await (await fetch(zip)).arrayBuffer(), 'zip', { extractDir: dir });
+  // Keep files the game writes (high scores, settings): copy anything new to IndexedDB, and back next time.
+  const FS = py.FS, sync = (load) => new Promise((r) => FS.syncfs(load, r)); FS.mkdir('/save'); FS.mount(FS.filesystems.IDBFS, {}, '/save'); await sync(true);
+  const list = (d, base = d) => FS.readdir(d).filter((n) => n[0] !== '.' && n !== '__pycache__').flatMap((n) => { const f = d + '/' + n, s = FS.stat(f); return FS.isDir(s.mode) ? list(f, base) : [[f.slice(base.length), +s.mtime]]; });
+  const put = (from, to, f) => { FS.mkdirTree((to + f).replace(/\/[^/]*$/, '')); FS.writeFile(to + f, FS.readFile(from + f)); };
+  for (const [f] of list('/save')) put('/save', '/game', f);
+  const seen = new Map(list('/game'));
+  setInterval(async () => { const changed = list('/game').filter(([f, t]) => seen.get(f) !== t); if (!changed.length) return; for (const [f, t] of changed) { put('/game', '/save', f); seen.set(f, t); } await sync(false); }, 3000);
+  say('Starting…', 100); await window.arcadeSleep(30);
+  py.runPython("import sys; sys.path.insert(0, '/arcade')");
+  await py.runPythonAsync("import boot; boot.run(__ARGS__)");
+  if (window.arcadeBridge) arcadeBridge.exit();   // the game's own Quit
+} catch (e) { console.error(e); if (!$('status')) location.reload; const s = $('status') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'status' })); s.textContent = String(e.message ?? e).split('\n').filter(Boolean).slice(-1)[0]; }
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "id": "dear-odile-v2",
+  "title": "Dear Odile, (v2)",
+  "tagline": "The second version of the platformer about a comma.",
+  "engine": "godot",
+  "controls": [
+    "keyboard",
+    "mouse"
+  ],
+  "phone": false,
+  "weight": "medium",
+  "cover": "cover.webp",
+  "colors": [
+    "#27406b",
+    "#f0a13c"
+  ]
+}
