@@ -15,11 +15,13 @@ Tested December 26, 2026 with headless Chrome 159 on an ordinary laptop, while o
 ## The things to look out for
 
 - **Saves: a real problem, now fixed.** All Godot games on one site share one save database. With two open, playing Please Leave a Gap **deleted Dear Odile's save**, even though the games have different names. The arcade now gives every game its own database; the same test keeps both.
-- **Mouse capture** works inside the frame. The first Esc lets go of the mouse; holding it leaves the game. Test this once with a real keyboard: a browser handles Esc itself, and an automated test can't fully show that.
-- **Getting out:** hold Esc, press the button at the top, or use the game's own Quit.
+- **Mouse capture** works inside the frame. How the cursor is passed between room, menu and game is described and tested in the room kit.
+- **Getting out:** F8, the bar at the top, or the game's own Quit. (Holding Esc was dropped: many games use Esc for their menu.)
 - **Sound** starts by itself after you press E, because that counts as a click. The test shows the audio running; I couldn't listen to it.
 - **Threads:** Godot games must be exported with threads off, which is the default. A threaded game in a frame only starts if the arcade's own pages send two special headers as well.
 - **Games made for the desktop renderer** can lose effects. Dear Odile loses its ink outlines. GNOMON looks right.
+
+> The numbers below are from the first version. The way games open is the same; the room now also comes as a 0.2 MB pack that the mall loads while people walk.
 
 ## Loading
 

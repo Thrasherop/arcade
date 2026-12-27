@@ -11,3 +11,4 @@ tests
 docs
 deploy
 *.md
+transcripts.local.json

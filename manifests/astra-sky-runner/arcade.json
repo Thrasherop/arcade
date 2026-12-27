@@ -13,5 +13,27 @@
   "colors": [
     "#1b4c66",
     "#33c9ff"
+  ],
+  "keys": [
+    [
+      "W A S D",
+      "move"
+    ],
+    [
+      "Mouse",
+      "look"
+    ],
+    [
+      "Space",
+      "jump"
+    ],
+    [
+      "Left mouse",
+      "attack or fire"
+    ],
+    [
+      "Esc",
+      "pause"
+    ]
   ]
 }

@@ -9,7 +9,7 @@ Notes for an agent building a game in its own repo.
 - **Nothing from other sites.** No CDNs, web fonts, analytics or remote APIs; the arcade blocks them. Put everything in the repo.
 - Something in the page is a `<canvas>`, or it's a normal HTML page.
 - Resize to any window shape.
-- Pause menus on **Esc** are fine. Don't use *holding* Esc; that leaves the game.
+- **Esc is yours** for menus. **F8 leaves the game**, so don't use F8.
 - No local paths, names, emails or keys in any published file.
 - `arcade.json` next to `index.html`:
 
@@ -29,9 +29,19 @@ Notes for an agent building a game in its own repo.
 
 `engine` is `html`, `godot` or `python`. `weight` is `light`, `medium` or `heavy`. `phone` is true only if it can really be played by touch. The cover is a 640x360 picture of the game being played. `colors` are the cabinet's body and trim.
 
+Optional, for the page people open with I: `"about": ["A sentence or two."]` and `"keys": [["W A S D", "move"], ["Space", "jump"]]`.
+
 ## Don't bother with
 
-The arcade adds these itself: a way back to the menu, separate saves per game, compression, caching, and sharing the engine. A Quit button works; it returns to the arcade.
+The arcade adds these itself: a loading screen, a way out, separate saves per game, compression, caching, and sharing the engine. A Quit button works; it returns to the room.
+
+If your game does long work after its page has loaded, say so, or players see a frozen first frame. Only when `window.roomkit` exists:
+
+```js
+roomkit.progress(0.4, 'Building the level');   // 0 to 1; the loading screen then waits for one of these:
+roomkit.ready();
+roomkit.error('No sound device');              // what went wrong, in plain words
+```
 
 ## HTML games
 
@@ -60,4 +70,4 @@ pygame-ce with PyOpenGL or moderngl works in Chrome and Edge. Keep the usual loo
 
 ## Check it
 
-Put the folder in the arcade's `games.local.json`, then run `node tools/build.mjs` and `node tests/check.mjs http://localhost:8124 my-game`. It has to start without console errors or missing files. Then open it from the 3D room: play, hold Esc to leave, open it again, and check that your save is still there.
+Put the folder in the arcade's `games.local.json`, then run `node tools/build.mjs` and `node tests/check.mjs http://localhost:8124 my-game`. It has to start without console errors or missing files. Then open it from the 3D room: play, leave with F8, open it again, and check that your save is still there.

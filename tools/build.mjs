@@ -43,7 +43,7 @@ function shareGodotEngine(dir, html, id) {
   for (const [k, v] of Object.entries(cfg.fileSizes ?? {})) sizes[k === exe + '.wasm' ? base + '.wasm' : k] = v;
   Object.assign(cfg, { executable: base, mainPack: cfg.mainPack ?? exe + '.pck', fileSizes: sizes });
   // onExit makes a game's own Quit button return to the arcade instead of leaving a dead screen.
-  html = html.replace(m[0], () => `const GODOT_CONFIG = Object.assign(${JSON.stringify(cfg)}, { onExit: () => window.arcadeBridge && window.arcadeBridge.exit() });`)
+  html = html.replace(m[0], () => `const GODOT_CONFIG = Object.assign(${JSON.stringify(cfg)}, { onExit: () => window.roomkit && window.roomkit.leave() });`)
     .replace(`src="${exe}.js"`, `src="${base}.js"`);
   if (cfg.ensureCrossOriginIsolationHeaders && /GODOT_THREADS_ENABLED = true/.test(html)) problems.push(`${id}: exported with threads. Turn off "Thread Support" in the Web export (see docs/MAKE-A-GAME.md).`);
   return { html, engine: hash };
@@ -91,13 +91,13 @@ async function addGame(g, local) {
   for (const [, u] of html.matchAll(/(?:src|href)="(\/[^/"][^"]*)"/g)) problems.push(`${g.id}: index.html uses the absolute path ${u}; use a relative one`);
   const r = shareGodotEngine(out, html, g.id); html = r.html;
   if (html.includes('../../engine/python/')) { r.engine = await pythonRuntime(); html = html.replaceAll('../../engine/python/', `../../engine/${r.engine}/`); }
-  html = html.replace(/<head[^>]*>/i, (h) => `${h}\n<script src="../../shared/bridge.js" data-game="${g.id}"></script>`);
-  if (!html.includes('shared/bridge.js')) problems.push(`${g.id}: index.html has no <head>`);
+  html = html.replace(/<head[^>]*>/i, (h) => `${h}\n<script src="../../kit/game.js" data-game="${g.id}"></script>`);
+  if (!html.includes('kit/game.js')) problems.push(`${g.id}: index.html has no <head>`);
   fs.writeFileSync(page, html); for (const z of ['.br', '.gz']) fs.rmSync(page + z, { force: true });
   const bytes = walk(out).filter((f) => !/\.(br|gz)$/.test(f)).reduce((n, f) => n + fs.statSync(f).size, 0);
   return { id: g.id, title: m.title, tagline: m.tagline, engine: m.engine, controls: m.controls ?? [], phone: m.phone, weight: m.weight,
     live: !!m.live, note: m.note ?? null, colors: m.colors ?? ['#222233', '#ff4fd8'], url: `play/${g.id}/`, cover: `play/${g.id}/${m.cover}`,
-    compare: g.compare ?? null, build, engineId: r.engine ?? null, bytes };
+    compare: g.compare ?? null, build, engineId: r.engine ?? null, bytes, keys: m.keys ?? null, about: m.about ?? null, files: files.filter((f) => /[.](pck|zip)$/.test(f)).map((f) => `play/${g.id}/${f.replaceAll('\\', '/')}`) };
 }
 
 function compareData(games) {
@@ -146,17 +146,37 @@ for (const g of json(R('games.json')).games) {
   try { games.push(await addGame(g, local)); console.log(`  + ${g.id}`); }
   catch (e) { fs.rmSync(D('play', g.id), { recursive: true, force: true }); if (g.optional) notes.push(`${g.id}: left out (${e.message})`); else problems.push(e.message); }
 }
-const room = R('room/build');
+const room = R('room/build'), kit = fs.readFileSync(R('site/kit/VERSION'), 'utf8').trim();
+if (fs.readFileSync(R('room/kit/VERSION'), 'utf8').trim() !== kit) problems.push('site/kit and room/kit are different versions: run sync.mjs in the room kit');
 if (fs.existsSync(path.join(room, 'index.html'))) {
   fs.cpSync(room, D('room'), { recursive: true, filter: (f) => !f.endsWith('.import') });
   // The room sits one level down, so give the engine sharing step the same depth as a game by moving it to play-level paths.
   const page = D('room/index.html'); const r = shareGodotEngine(D('room'), fs.readFileSync(page, 'utf8'), 'room');
   fs.writeFileSync(page, r.html.replaceAll('../../engine/', '../engine/'));
+  // What another place (the mall) needs to put this room behind one of its doors.
+  fs.writeFileSync(D('room.json'), JSON.stringify({ kit, godot: '4.7.2', engine: r.engine, pack: 'room/arcade.pck', script: 'res://arcade/arcade.gd', data: 'catalog.json', stations: 'stations.json' }));
 } else notes.push('room/build is missing, so only the plain menu is included (run tools/build-room)');
 // site.local.json (not committed) can point the door somewhere else while trying things on this computer.
+// One page of facts per screen, for the information panel. Prompts and transcripts appear only when they are approved in
+// compare/transcripts.json, or, on this computer only, from the folder named in games.local.json as ":transcripts".
+const CONTROL = { keyboard: 'keyboard', mouse: 'mouse', touch: 'touch', gamepad: 'gamepad' };
+function stations(games, compare) {
+  const rules = json(R('compare/transcripts.json')), drafts = local[':transcripts'] ? R(local[':transcripts']) : null, out = {};
+  const published = (id, ext, dir) => { const f = R('compare', dir, id + ext), draft = drafts && path.join(drafts, id + ext); const from = rules.approved.includes(id) && fs.existsSync(f) ? f : draft && fs.existsSync(draft) ? draft : null; if (!from) return null; fs.mkdirSync(D('compare', dir), { recursive: true }); fs.copyFileSync(from, D('compare', dir, id + ext)); return { url: `compare/${dir}/${id}${ext}`, draft: from === draft }; };
+  const facts = (e) => [['Model', e.model], ['Reasoning', e.reasoning ?? 'not recorded'], ['Made with', e.tool], ['Date', e.date], ['Messages sent', e.messages], ['Messages until it started', e.messages_to_start], ['Work time', e.work_seconds], ['Thinking', e.think_seconds], ['Lines of code', e.lines], ['Commands and edits', e.tool_calls]].filter(([, v]) => v != null && v !== '');
+  const how = (g) => g?.keys ?? (g ? [['Plays with', g.controls.map((c) => CONTROL[c] ?? c).join(', ')]] : null);
+  for (const e of compare?.entries ?? []) {
+    const g = games.find((x) => x.compare === e.id), p = compare.prompts.find((x) => x.id === e.prompt), pr = published(e.id, '.txt', 'prompts'), tr = published(e.id, '.json', 'transcripts');
+    out[g ? g.id : 'entry:' + e.id] = { id: g?.id ?? 'entry:' + e.id, title: e.title, url: g?.url ?? null, cover: e.cover, warm: g?.files, about: { title: e.title, sub: e.model, model: e.model, picture: e.cover, text: g?.tagline ?? null, notes: [e.note, e.web_note, e.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`].filter(Boolean), facts: facts(e), controls: how(g), prompt: pr?.url, transcript: tr?.url, unreviewed: !!(pr?.draft || tr?.draft), links: [{ label: 'Compare with other models', url: `compare/#entry=${e.id}` }] } };
+  }
+  for (const g of games) out[g.id] ??= { id: g.id, title: g.title, url: g.url, cover: g.cover, warm: g.files, about: { title: g.title, picture: g.cover, text: g.tagline, notes: [...(g.about ?? []), g.note].filter(Boolean), controls: how(g) } };
+  return out;
+}
 const site = { ...json(R('site.json')), ...(!process.argv.includes('--no-local') && fs.existsSync(R('site.local.json')) ? json(R('site.local.json')) : {}) };
 if (site.door?.url && !(site.door.url.startsWith("https://") || site.door.url.startsWith("http://localhost"))) problems.push("site.json: the address of the door must start with https://");
-fs.writeFileSync(D('catalog.json'), JSON.stringify({ ...site, room: fs.existsSync(D('room/index.html')), games, compare: compareData(games) }));
+const cmp = compareData(games);
+fs.writeFileSync(D('catalog.json'), JSON.stringify({ ...site, room: fs.existsSync(D('room/index.html')), games, compare: cmp }));
+fs.writeFileSync(D('stations.json'), JSON.stringify(stations(games, cmp)));
 if (!FAST) for (const f of walk(DIST)) if (PACK.test(f)) compress(f);
 stampTimes(walk(DIST));
 for (const n of notes) console.log('  note: ' + n);

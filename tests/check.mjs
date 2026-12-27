@@ -33,7 +33,7 @@ for (const g of cat.games.filter((g) => !only.length || only.includes(g.id))) {
   } catch (e) { ok = false; say(false, g.id, [e.message.split('\n')[0], ...errors].slice(0, 4).join('; ')); }
   await p.goto('about:blank').catch(() => {}); await p.close();
 }
-for (const [name, url, test] of [['menu', '/list/', () => document.querySelectorAll('.card').length], ['compare', '/compare/', () => document.querySelectorAll('.card').length], ...(cat.room ? [['room', '/room/', () => window.arcadeRoom?.started]] : [])]) {
+for (const [name, url, test] of [['menu', '/list/', () => document.querySelectorAll('.card').length], ['compare', '/compare/', () => document.querySelectorAll('.card').length], ...(cat.room ? [['room', '/room/', () => window.room?.started]] : [])]) {
   const p = await b.newPage(); try { await p.goto(base + url); await p.waitForFunction(test, { timeout: 60000 }); await sleep(1500); await p.screenshot({ path: path.join(shots, `page-${name}.png`) }); say(true, `page: ${name}`); } catch (e) { say(false, `page: ${name}`, e.message); } await p.close();
 }
 await b.close().catch(() => {}); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch {} console.log(failed ? `${failed} failed` : 'all good'); process.exit(failed ? 1 : 0);

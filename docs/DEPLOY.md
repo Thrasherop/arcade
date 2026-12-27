@@ -16,7 +16,9 @@ Nothing here has been done yet. **Who** matters: a token can't change workflow f
 
 ## With the mall
 
-The exit door leads to `mall.thrasherop.dev`. If the arcade goes live first, set `"url": null` in `site.json` until the mall is up, or the door leads to a dead page.
+The mall's image carries this whole site under `/arcade/`. So with the mall online, the arcade needs no container of its own: only steps 1 to 4 above, and then `arcade.thrasherop.dev` redirects into the mall (see the mall's docs/DEPLOY.md). One address means one set of saved games.
+
+To run the arcade by itself instead, follow all the steps, and set `"url": null` in `site.json` if there is no mall.
 
 ## The AI games
 

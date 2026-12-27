@@ -21,6 +21,16 @@ Then `node tools/build.mjs` and `node tests/check.mjs http://localhost:8124 my-g
 
 To try a game before it's published, add `"my-game": "../path/to/web/files"` to `games.local.json`.
 
+# Prompts and transcripts
+
+The information page of an AI game can show its prompt and the whole conversation. They are never taken straight from the logs:
+
+1. `node tools/clean-transcripts.mjs <source folder> <output folder>` keeps what was asked and answered, drops every command and its output, and replaces paths, names, addresses and keys. It writes `REVIEW.md`: what was replaced, and every line worth a second look.
+2. A person reads that part of `REVIEW.md` and the cleaned file.
+3. Copy `<entry id>.json` to `compare/transcripts/` and `<entry id>.txt` to `compare/prompts/`, and add the id to `"approved"` in `compare/transcripts.json`.
+
+The build leaves out anything that isn't approved. On your own computer, `":transcripts": "<output folder>"` in `games.local.json` shows them with a note saying they aren't checked. Don't commit unreviewed ones: git remembers them.
+
 # Adding an AI comparison entry
 
 1. `node tools/import-metadata.mjs path/to/metadata.json`. It prints every entry's id. The card and the cabinet appear by themselves.

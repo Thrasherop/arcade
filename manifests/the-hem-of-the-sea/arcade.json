@@ -13,5 +13,31 @@
   "colors": [
     "#123a4a",
     "#f2b84b"
+  ],
+  "keys": [
+    [
+      "W A S D",
+      "move"
+    ],
+    [
+      "Space",
+      "jump; hold for higher"
+    ],
+    [
+      "Q / E",
+      "turn the view"
+    ],
+    [
+      "Right drag",
+      "orbit"
+    ],
+    [
+      "R",
+      "retry"
+    ],
+    [
+      "Esc",
+      "pause"
+    ]
   ]
 }

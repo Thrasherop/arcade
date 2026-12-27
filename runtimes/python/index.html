@@ -42,8 +42,11 @@ try {
   say('Starting…', 100); await window.arcadeSleep(30);
   py.runPython("import sys; sys.path.insert(0, '/arcade')");
   await py.runPythonAsync("import boot; boot.run(__ARGS__)");
-  if (window.arcadeBridge) arcadeBridge.exit();   // the game's own Quit
-} catch (e) { console.error(e); if (!$('status')) location.reload; const s = $('status') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'status' })); s.textContent = String(e.message ?? e).split('\n').filter(Boolean).slice(-1)[0]; }
+  window.roomkit?.leave();   // the game's own Quit
+} catch (e) {
+  console.error(e); const say = String(e.message ?? e).split('\n').filter(Boolean).slice(-1)[0]; window.roomkit?.error(say);
+  const s = $('status') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'status' })); s.textContent = say;
+}
 </script>
 </body>
 </html>

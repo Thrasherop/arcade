@@ -3,130 +3,33 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>The Arcade</title>
+<link rel="stylesheet" href="../kit/kit.css">
 <style>
+:root{--rk-a:#160b2e;--rk-b:#ffd166;--rk-c:#160b2e}
 html,body{margin:0;height:100%;overflow:hidden;background:#080412;color:#f6f0ff;font:16px/1.4 system-ui,sans-serif;touch-action:none}
-#canvas{position:absolute;inset:0;display:block;outline:none;z-index:2}
-#game{position:absolute;inset:0;border:0;width:100%;height:100%;transform-origin:0 0;background:#000;z-index:3}
-#game.under{z-index:1;width:960px;height:600px}
-#cover{position:absolute;inset:0;transform-origin:0 0;z-index:4;background:#000 center/cover;display:grid;place-items:end center;transition:opacity .3s;pointer-events:none}
-#cover span{font:600 3.2vmin system-ui;background:#0009;padding:.4em 1em;margin-bottom:5vh;border-radius:9px}
-.grow{transition:transform .55s cubic-bezier(.6,0,.2,1)}
-#bar{position:absolute;z-index:6;top:0;left:50%;transform:translateX(-50%);display:flex;gap:2px;opacity:.4;transition:opacity .3s}
-#bar:hover,#bar.new,#bar:focus-within{opacity:1}
-#bar button,#plain{font:600 13px system-ui,sans-serif;color:#fff;background:#160b2ee0;border:0;padding:7px 14px;cursor:pointer}
-#bar button:first-child{border-radius:0 0 0 10px}#bar button:last-child{border-radius:0 0 10px 0}
-#plain{position:absolute;z-index:5;top:10px;right:10px;border-radius:9px;text-decoration:none;opacity:.8}
-#load{position:absolute;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:14px;background:#080412;text-align:center;padding:20px;transition:opacity .4s}
-#load h1{margin:0;font-size:44px;text-shadow:0 0 18px #ff4fd8}#load progress{width:260px;accent-color:#ff4fd8}#load a{color:#36e2ec}
-[hidden]{display:none!important}
+#canvas{position:absolute;inset:0;display:block;outline:none}
+#load{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:14px;background:#080412;text-align:center;padding:20px;transition:opacity .4s}
+#load h1{margin:0;font-size:44px;text-shadow:0 0 18px #ff4fd8}#load progress{width:260px;accent-color:#ff4fd8}#load a{color:#36e2ec}[hidden]{display:none!important}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
 <body>
-<canvas id="canvas" tabindex="0" aria-label="A 3D arcade. The plain list of games is linked at the top right."></canvas>
-<a id="plain" href="../list/">Plain menu</a>
-<div id="bar" hidden><button id="back">‹ Back to the room (hold Esc)</button><button id="full">Full screen</button></div>
-<div id="load" role="status"><h1>The Arcade</h1><progress id="prog" max="1"></progress><div id="msg">Switching on the lights…</div><a href="../list/">Use the plain menu instead</a></div>
+<canvas id="canvas" tabindex="0" aria-label="A 3D arcade. The menu has a plain list of the games."></canvas>
+<div id="load"><h1>The Arcade</h1><progress max="1"></progress><div role="status">Switching on the lights…</div><a href="../list/">Use the plain menu instead</a></div>
+<script src="../kit/live.js"></script>
 <script src="$GODOT_URL"></script>
+<script src="../kit/kit.js"></script>
+<script src="../kit/room.js"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
-const $ = (id) => document.getElementById(id), canvas = $('canvas'), q = new URLSearchParams(location.search);
-const root = new URL('../', location.href);
-$('plain').onclick = () => localStorage.setItem('arcade:view', 'list');
-
-// --- Drawing a running game onto a cabinet -------------------------------------------------
-// Godot has no call for "use this canvas as a texture". It does create a 637x359 texture for us, so we
-// spot that one as it is made, then copy the game's canvas straight into it on the graphics card.
-const LIVE_W = 637, LIVE_H = 359; let liveTex = null, gl = null; const stats = { frames: 0, ms: 0 };
-for (const fn of ['texImage2D', 'texStorage2D']) {
-  const real = WebGL2RenderingContext.prototype[fn];
-  WebGL2RenderingContext.prototype[fn] = function (...a) {
-    const [w, h] = [a[3], a[4]];
-    real.apply(this, a);
-    if (w === LIVE_W && h === LIVE_H && !liveTex) { gl = this; liveTex = this.getParameter(this.TEXTURE_BINDING_2D); stats.how = fn; }
-  };
-}
-function upload(source) {
-  if (!liveTex) return; const t = performance.now(), was = gl.getParameter(gl.TEXTURE_BINDING_2D);
-  const flip = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL), pbo = gl.getParameter(gl.PIXEL_UNPACK_BUFFER_BINDING);
-  gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  gl.bindTexture(gl.TEXTURE_2D, liveTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
-  gl.bindTexture(gl.TEXTURE_2D, was); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flip); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, pbo);
-  stats.frames++; stats.ms += performance.now() - t;
-}
-
-// --- Opening and closing games -------------------------------------------------------------
-let frame = null, rect = null, grown = false, preview = null;
-const fit = () => { frame.style.transform = `translate(${rect.x * innerWidth}px,${rect.y * innerHeight}px) scale(${rect.w},${rect.h})`; $('cover').style.transform = frame.style.transform; };
-const full = () => { frame.style.transform = $('cover').style.transform = 'none'; };
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// Free the game's graphics memory now; the browser can otherwise keep it for a long time.
-const drop = (f) => { try { for (const c of f.contentDocument.querySelectorAll('canvas')) (c.getContext('webgl2') ?? c.getContext('webgl'))?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} f.remove(); };
-const make = (url, extra = '') => { const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; gamepad; clipboard-write'; f.src = new URL(url, root).href + extra; return f; };
-
-const room = window.arcadeRoom = {
-  catalog: null, mode: q.get('mode') ?? 'overlay', touch: matchMedia('(pointer:coarse)').matches, stats,
-  spot: new URLSearchParams(location.hash.slice(1)).get('at') ?? sessionStorage.getItem('arcade:spot') ?? '',
-  get playing() { return grown; },
-  absolute: (p) => new URL(p, root).href,
-  ready() { sessionStorage.removeItem('arcade:spot'); $('load').style.opacity = 0; setTimeout(() => $('load').hidden = true, 400); canvas.focus(); room.started = performance.now(); },
-  leave() { const d = room.catalog.door?.url; if (d) location.href = d; else { localStorage.setItem('arcade:view', 'list'); location.href = new URL('list/', root); } },
-  details(entry) { sessionStorage.setItem('arcade:spot', entry); location.href = new URL(`compare/#entry=${entry}`, root); },
-  // The camera has started moving: load the game out of sight so the wait overlaps with the walk.
-  prepare(id, url) {
-    room.current = id; if (room.mode === 'page') return;
-    frame = make(url, room.mode === 'texture' ? '?frames=1' : ''); frame.id = 'game'; frame.title = id;
-    if (room.mode === 'texture') { frame.className = 'under'; } else frame.style.visibility = 'hidden';
-    document.body.append(frame);
-  },
-  open(id, url, x, y, w, h) {
-    if (room.mode === 'page') { sessionStorage.setItem('arcade:spot', id); sessionStorage.setItem('arcade:from', 'room'); location.href = new URL(url, root); return; }
-    if (!frame) { room.onClosed(); return; }   // left again before the camera arrived
-    $('bar').hidden = false; $('plain').hidden = true; $('bar').classList.add('new'); setTimeout(() => $('bar').classList.remove('new'), 5000);
-    if (room.mode === 'texture') { frame.contentWindow.focus(); return; }
-    rect = { x, y, w, h }; const g = room.catalog.games.find((g) => g.id === id);
-    let c = $('cover'); if (!c) { c = document.createElement('div'); c.id = 'cover'; c.append(document.createElement('span')); document.body.append(c); }
-    c.hidden = false; c.style.opacity = 1; c.style.backgroundImage = `url("${new URL(g.cover, root).href}")`; c.firstChild.textContent = 'Loading…';
-    frame.style.visibility = ''; fit(); this.begin(frame, c);
-  },
-  async begin(f, c) {
-    // Wait on the cabinet until the game is running, so it is never blank, then grow to fill the window.
-    for (const t0 = performance.now(); frame === f && performance.now() - t0 < 90000; await wait(80)) {
-      const d = f.contentDocument; if (!d || d.readyState !== 'complete' || d.URL === 'about:blank') continue;
-      const s = d.getElementById('status'), p = d.getElementById('status-progress');
-      if (!s || s.style.visibility === 'hidden' || !s.isConnected || f.contentWindow.getComputedStyle(s).display === 'none') break;
-      if (d.getElementById('status-notice')?.textContent) break;   // an error message from the game: show it
-      if (p?.max > 1 && p.value) c.firstChild.textContent = p.value >= p.max ? 'Starting…' : `Loading ${Math.round(100 * p.value / p.max)}%`;
-    }
-    if (frame !== f) return;
-    c.style.opacity = 0; await wait(350); if (frame !== f) return;
-    f.classList.add('grow'); full(); f.contentWindow.focus(); await wait(580); if (frame !== f) return;
-    c.hidden = true; f.classList.remove('grow'); grown = true; room.onGrown(); f.contentWindow.focus();
-  },
-  async close() {
-    if (!frame) return; const f = frame; frame = null;
-    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-    $('bar').hidden = true; $('plain').hidden = false; if ($('cover')) $('cover').hidden = true;
-    room.onClosed(); if (grown) { frame = f; f.classList.add('grow'); fit(); frame = null; await wait(560); }
-    grown = false; drop(f); canvas.focus();
-  },
-  // A cabinet showing its game live and silent while you stand near it (only games that ask for it).
-  live(id, url) { if (preview) drop(preview); preview = null; if (id) { preview = make(url, '?live=1&attract=1'); preview.className = 'under'; preview.id = 'game'; preview.tabIndex = -1; preview.ariaHidden = 'true'; document.body.append(preview); } },
-};
-window.arcadeHost = { exit: () => room.close(), frame: (id, c) => upload(c) };
-if (room.touch) { $('back').textContent = '‹ Room'; $('full').hidden = true; }
-$('back').onclick = () => room.close();
-$('full').onclick = async () => { if (document.fullscreenElement) document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); navigator.keyboard?.lock?.(['Escape']).catch(() => {}); } frame?.contentWindow.focus(); };
-addEventListener('hashchange', () => { const at = new URLSearchParams(location.hash.slice(1)).get('at'); if (at) room.onGoto(at); });
-
-const engine = new Engine(GODOT_CONFIG);
 (async () => {
-  try {
-    if (Engine.getMissingFeatures({ threads: false }).length) throw new Error("This browser can't show 3D pages.");
-    room.catalog = await (await fetch('../catalog.json')).json();
-    await engine.startGame({ onProgress: (a, b) => { if (b) $('prog').value = a / b; if (a && a === b) $('msg').textContent = 'Almost there…'; } });
-  } catch (e) { $('prog').hidden = true; $('msg').textContent = `The 3D room couldn't start. ${e.message ?? e}`; console.error(e); }
+  const base = new URL('../', location.href).href, get = async (f) => (await fetch(base + f)).json(), [data, stations] = await Promise.all([get('catalog.json'), get('stations.json')]);
+  for (const s of Object.values(stations)) RoomStation(s, base);
+  const plain = () => { try { localStorage.setItem('arcade:view', 'list'); } catch {} location.href = base + 'list/'; }, out = () => { if (data.door?.url) location.href = data.door.url; else plain(); };
+  RoomPage({ config: GODOT_CONFIG, title: 'The Arcade', data, stations, spot: new URLSearchParams(location.hash.slice(1)).get('at'), go: out,
+    keys: [['W A S D', 'walk'], ['Space', 'jump'], ['E', 'play'], ['I', 'about the game'], ['F8', 'leave a game'], ['Esc', 'this menu, and your cursor']],
+    home: data.door?.url && { label: 'Back to the mall', act: out, always: true },
+    menu: [{ label: 'Plain list of games', act: plain }, { label: 'Compare AI models', act: () => { location.href = base + 'compare/'; } }] });
 })();
 </script>
 </body>

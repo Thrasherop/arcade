@@ -3,9 +3,42 @@
   "title": "GNOMON",
   "tagline": "Wherever your shadow falls, you may follow.",
   "engine": "godot",
-  "controls": ["keyboard", "mouse", "gamepad"],
+  "controls": [
+    "keyboard",
+    "mouse",
+    "gamepad"
+  ],
   "phone": false,
   "weight": "heavy",
   "cover": "cover.webp",
-  "colors": ["#7a3b2e", "#ffd18a"]
+  "colors": [
+    "#7a3b2e",
+    "#ffd18a"
+  ],
+  "keys": [
+    [
+      "W A S D",
+      "move"
+    ],
+    [
+      "Space",
+      "jump; hold for higher"
+    ],
+    [
+      "Shift, J or right mouse",
+      "cast yourself into your shadow"
+    ],
+    [
+      "Mouse",
+      "camera"
+    ],
+    [
+      "R",
+      "retry"
+    ],
+    [
+      "Esc or P",
+      "pause"
+    ]
+  ]
 }

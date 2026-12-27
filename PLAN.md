@@ -42,11 +42,15 @@ The build reads the images directly and remembers which version of each it used.
 
 ## Playing inside the cabinet
 
-Yes, it works. The game loads in a frame lined up with the cabinet's screen, then grows to fill the window. Holding Esc puts you back in the room. Simple games can also run live on the cabinet in 3D while you walk past. Details: [docs/TECHNOLOGY.md](docs/TECHNOLOGY.md).
+Yes, it works. The game loads in a frame lined up with the cabinet's screen, then grows to fill the window. F8 or the bar at the top puts you back in the room. Simple games can also run live on the cabinet in 3D while you walk past. Details: [docs/TECHNOLOGY.md](docs/TECHNOLOGY.md).
 
 ## The way out
 
 The room's exit door and the plain menu lead to the mall (`site.json`). Set the address to `null` and the arcade stands alone again.
+
+## In the mall
+
+The arcade is a room of the mall: you walk through its door without a page load. The same room also works by itself. `arcade.thrasherop.dev` should lead to `mall.thrasherop.dev/?in=arcade`, so that saved games are the same whichever way someone comes in; browsers keep saves per address.
 
 ## For the owner to decide
 

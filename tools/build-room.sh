@@ -4,4 +4,5 @@ set -e
 cd "$(dirname "$0")/../room"; mkdir -p build
 "${GODOT:-godot}" --headless --path . --import
 "${GODOT:-godot}" --headless --path . --export-release Web build/index.html
-test -s build/index.pck
+"${GODOT:-godot}" --headless --path . --export-pack Zone build/arcade.pck      # only res://arcade/, for the mall
+test -s build/index.pck -a -s build/arcade.pck
