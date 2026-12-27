@@ -115,6 +115,7 @@ const room = window.arcadeRoom = {
   live(id, url) { if (preview) drop(preview); preview = null; if (id) { preview = make(url, '?live=1&attract=1'); preview.className = 'under'; preview.id = 'game'; preview.tabIndex = -1; preview.ariaHidden = 'true'; document.body.append(preview); } },
 };
 window.arcadeHost = { exit: () => room.close(), frame: (id, c) => upload(c) };
+if (room.touch) { $('back').textContent = '‹ Room'; $('full').hidden = true; }
 $('back').onclick = () => room.close();
 $('full').onclick = async () => { if (document.fullscreenElement) document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); navigator.keyboard?.lock?.(['Escape']).catch(() => {}); } frame?.contentWindow.focus(); };
 addEventListener('hashchange', () => { const at = new URLSearchParams(location.hash.slice(1)).get('at'); if (at) room.onGoto(at); });

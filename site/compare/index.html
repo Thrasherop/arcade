@@ -51,7 +51,7 @@ const facts = (e) => [
   ['Date', e.date || '–'], ['Made with', e.tool ?? '–'], ['Reasoning', e.reasoning ?? 'not recorded'],
   ['Messages sent', count(e.messages)], ['Messages until it started', count(e.messages_to_start)],
   ['Work time', time(e.work_seconds)], ['Thinking', e.think_seconds == null ? '–' : (e.think_estimated ? 'about ' : '') + time(e.think_seconds)],
-  ['Lines of code', count(e.lines)], ['Starts', e.runs == null ? 'not checked' : e.runs ? 'yes' : 'no']];
+  ['Lines of code', count(e.lines)], ['Starts today', e.runs == null ? 'not checked' : e.runs ? 'yes' : 'no']];
 const state = { prompt: null, picked: [] };
 const read = () => { const q = new URLSearchParams(location.hash.slice(1)); return { prompt: q.get('prompt'), entry: q.get('entry'), vs: q.get('vs')?.split(',') }; };
 const picture = (e) => e.cover ? h('img', { src: `../${e.cover}`, alt: `Screenshot of ${e.title}`, loading: 'lazy' }) : h('div', { class: 'noshot' }, e.finished ? 'No picture yet' : 'Still being made');

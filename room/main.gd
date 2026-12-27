@@ -40,7 +40,7 @@ func _ready() -> void:
 	if parsed is Dictionary: cat = parsed
 	_environment(); _hud(); _build()
 	cam = Camera3D.new(); cam.fov = 68; cam.near = 0.04; cam.far = 90; add_child(cam)
-	cam.position = Vector3(0, EYE, 1.7)
+	cam.position = Vector3(0, EYE, 1.9)
 	sfx = AudioStreamPlayer.new(); sfx.volume_db = -14; add_child(sfx)
 	live_tex = ImageTexture.create_from_image(Image.create(LIVE_SIZE.x, LIVE_SIZE.y, false, Image.FORMAT_RGBA8))
 	if js:
@@ -139,7 +139,7 @@ func _tube(p: Vector3, s: Vector3, c: Color) -> void:
 	var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = c * 1.35; m.material_override = mat; add_child(m)
 
 func _shell() -> void:
-	var z0 := 2.4; var depth := z0 - hall_end; var mid := (z0 + hall_end) * 0.5
+	var z0 := 4.6; var depth := z0 - hall_end; var mid := (z0 + hall_end) * 0.5
 	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2, depth); fl.mesh = pm; fl.position = Vector3(0, 0, mid)
 	var fm := ShaderMaterial.new(); fm.shader = preload("res://shaders/carpet.gdshader"); fl.material_override = fm; add_child(fl)
 	_block(Vector3(0, 3.25, mid), Vector3(HALF * 2, 0.1, depth), Color(0.045, 0.03, 0.09))
@@ -150,8 +150,8 @@ func _shell() -> void:
 	for zz: float in [z0 + 0.05, hall_end - 0.05]: _block(Vector3(0, 1.6, zz), Vector3(HALF * 2, 3.2, 0.1), Color(0.12, 0.06, 0.24))
 	_sign(str(cat.get("title", "Arcade")).to_upper(), Vector3(0, 2.3, hall_end + 0.02), 0.011, Color(1, 0.45, 0.85), neon)
 	# the way out: a door behind you. Where it leads is set in site.json, so the room can be one store in a bigger place.
-	_block(Vector3(0, 1.1, z0 - 0.02), Vector3(1.9, 2.2, 0.06), Color(0.25, 0.16, 0.1))
-	for s: float in [-0.46, 0.46]: _block(Vector3(s, 1.25, z0 - 0.06), Vector3(0.72, 1.6, 0.02), Color(0.35, 0.55, 0.75))
+	_block(Vector3(0, 1.1, z0 - 0.02), Vector3(1.9, 2.2, 0.06), Color(0.3, 0.17, 0.12))
+	for s: float in [-0.46, 0.46]: _block(Vector3(s, 1.25, z0 - 0.06), Vector3(0.72, 1.6, 0.02), Color(0.1, 0.16, 0.24))
 	_tube(Vector3(0, 2.24, z0 - 0.07), Vector3(2.0, 0.04, 0.04), Color(0.4, 1, 0.6))
 	var l := Label3D.new(); l.text = str((cat.get("door", {}) as Dictionary).get("label", "EXIT")).to_upper(); l.font = pixel; l.font_size = 48; l.pixel_size = 0.005; l.modulate = Color(0.5, 1, 0.65); l.position = Vector3(0, 2.5, z0 - 0.06); l.rotation.y = PI; add_child(l)
 	var zz2 := -1.0
@@ -190,7 +190,7 @@ func _process(dt: float) -> void:
 	if state == FREE: _look()
 
 func _blocked(p: Vector3) -> bool:
-	if p.z > 2.0 or p.z < hall_end + 0.5: return true
+	if p.z > 3.9 or p.z < hall_end + 0.5: return true
 	if absf(p.x) > HALF - 1.35: return true   # the cabinet rows run along both walls
 	return false
 
@@ -207,7 +207,7 @@ func _look() -> void:
 		if to.length() > 3.1: continue
 		var d := fwd.dot(to.normalized())
 		if d > best: best = d; hit = c
-	var door := hit == null and cam.position.z > -0.4 and fwd.z > 0.8
+	var door := hit == null and cam.position.z > 1.4 and fwd.z > 0.8
 	if hit != target or door != at_door:
 		target = hit; at_door = door; _refresh_hint()
 	if live_cab and (live_cab.global_position.distance_to(cam.position) > 4.5): _live(null)

@@ -1,0 +1,12 @@
+.git
+.github
+.cache
+dist
+node_modules
+room/.godot
+room/build
+games.local.json
+tests
+docs
+deploy
+*.md
