@@ -15,6 +15,7 @@
 | `path` | Folder inside the image, if not `/srv` |
 | `manifest` | A folder here with `arcade.json` and the cover, for games that don't carry their own (Orrery) |
 | `compare` | Its entry on the compare page |
+| `showpiece` | `true` for the one game that stands alone in the rotunda at the entrance, on the big brass machine. Without one, the arcade starts with its first row. |
 | `optional` | Skip it with a note if the image can't be read. Without this, the build stops, so a registry problem can't quietly remove a game. |
 
 Then `node tools/build.mjs` and `node tests/check.mjs http://localhost:8124 my-game`.

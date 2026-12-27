@@ -97,7 +97,7 @@ async function addGame(g, local) {
   const bytes = walk(out).filter((f) => !/\.(br|gz)$/.test(f)).reduce((n, f) => n + fs.statSync(f).size, 0);
   return { id: g.id, title: m.title, tagline: m.tagline, engine: m.engine, controls: m.controls ?? [], phone: m.phone, weight: m.weight,
     live: !!m.live, note: m.note ?? null, colors: m.colors ?? ['#222233', '#ff4fd8'], url: `play/${g.id}/`, cover: `play/${g.id}/${m.cover}`,
-    compare: g.compare ?? null, build, engineId: r.engine ?? null, bytes, keys: m.keys ?? null, about: m.about ?? null, files: files.filter((f) => /[.](pck|zip)$/.test(f)).map((f) => `play/${g.id}/${f.replaceAll('\\', '/')}`) };
+    compare: g.compare ?? null, ...(g.showpiece ? { showpiece: true } : {}), build, engineId: r.engine ?? null, bytes, keys: m.keys ?? null, about: m.about ?? null, files: files.filter((f) => /[.](pck|zip)$/.test(f)).map((f) => `play/${g.id}/${f.replaceAll('\\', '/')}`) };
 }
 
 function compareData(games) {
@@ -146,6 +146,7 @@ for (const g of json(R('games.json')).games) {
   try { games.push(await addGame(g, local)); console.log(`  + ${g.id}`); }
   catch (e) { fs.rmSync(D('play', g.id), { recursive: true, force: true }); if (g.optional) notes.push(`${g.id}: left out (${e.message})`); else problems.push(e.message); }
 }
+if (games.filter((g) => g.showpiece).length > 1) problems.push('games.json: only one game can be the showpiece');
 const room = R('room/build'), kit = fs.readFileSync(R('site/kit/VERSION'), 'utf8').trim();
 if (fs.readFileSync(R('room/kit/VERSION'), 'utf8').trim() !== kit) problems.push('site/kit and room/kit are different versions: run sync.mjs in the room kit');
 if (fs.existsSync(path.join(room, 'index.html'))) {
@@ -154,7 +155,7 @@ if (fs.existsSync(path.join(room, 'index.html'))) {
   const page = D('room/index.html'); const r = shareGodotEngine(D('room'), fs.readFileSync(page, 'utf8'), 'room');
   fs.writeFileSync(page, r.html.replaceAll('../../engine/', '../engine/'));
   // What another place (the mall) needs to put this room behind one of its doors.
-  fs.writeFileSync(D('room.json'), JSON.stringify({ kit, godot: '4.7.2', engine: r.engine, pack: 'room/arcade.pck', script: 'res://arcade/arcade.gd', data: 'catalog.json', stations: 'stations.json' }));
+  fs.writeFileSync(D('room.json'), JSON.stringify({ kit, godot: '4.7.2', engine: r.engine, pack: 'room/arcade.pck', packBytes: fs.statSync(D('room/arcade.pck')).size, script: 'res://arcade/arcade.gd', data: 'catalog.json', stations: 'stations.json' }));
 } else notes.push('room/build is missing, so only the plain menu is included (run tools/build-room)');
 // site.local.json (not committed) can point the door somewhere else while trying things on this computer.
 // One page of facts per screen, for the information panel. Prompts and transcripts appear only when they are approved in

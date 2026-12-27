@@ -10,7 +10,10 @@ const STEP := 1.75                   # between cabinets
 const BAY := 3.5
 const SCREEN := Vector2(0.76, 0.475)
 const LIVE_SIZE := Vector2i(637, 359)   # an odd size, so live.js can recognise this texture
+const ROTUNDA := 7.0                 # how deep the first room is, when there is a showpiece
+const HERO := Vector2(2.72, 1.7)     # the showpiece's screen
 const M := "res://arcade/models/"
+const NIGHT := {"main": "0f1f44", "accent": "ffb13d", "dark": "150b26", "plum": "2a1547", "glow_a": "ff4fd8", "glow_b": "36e2ec", "glow_c": "ffd27a"}
 const DARK := {"dark": "150b26", "plum": "2a1547", "glow_a": "ff4fd8", "glow_b": "36e2ec"}
 
 var host: Node3D
@@ -21,21 +24,30 @@ var live_tex: ImageTexture
 var live_id := ""
 var live_mats := {}
 var lights: Array[OmniLight3D] = []
+var z_start := 0.0                   # where the rows of cabinets begin
+var crown: Node3D                    # the planets over the showpiece
+var sunlight: OmniLight3D
+var in_front := true
 var pixel: Font = preload("res://arcade/fonts/PressStart2P-Regular.ttf")
 var neon: Font = preload("res://arcade/fonts/Monoton-Regular.ttf")
 var plain: Font = preload("res://kit/fonts/Righteous-Regular.ttf")
 
 func inside(p: Vector3) -> bool: return absf(p.x) < HALF and p.z < 0.2 and p.z > z_end - 0.2 and p.y > -1.0 and p.y < 4.0
-func mood() -> Dictionary: return {"sky": Color(0.02, 0.01, 0.05), "ambient": Color(0.72, 0.6, 1.0), "energy": 1.15, "fog": Color(0.09, 0.03, 0.16), "fog_density": 0.018}
+func mood() -> Dictionary:
+	if z_start < 0.0 and in_front: return {"sky": Color(0.02, 0.01, 0.05), "ambient": Color(0.74, 0.7, 1.0), "energy": 0.95, "fog": Color(0.03, 0.03, 0.12), "fog_density": 0.01}
+	return {"sky": Color(0.02, 0.01, 0.05), "ambient": Color(0.72, 0.6, 1.0), "energy": 1.15, "fog": Color(0.09, 0.03, 0.16), "fog_density": 0.018}
 
 func build(h: Node3D, d: Dictionary) -> void:
 	host = h; data = d; name = "Arcade"
 	live_tex = ImageTexture.create_from_image(Image.create(LIVE_SIZE.x, LIVE_SIZE.y, false, Image.FORMAT_RGBA8))
-	var z := -2.4; var front: Array = []; var by_entry := {}
+	var front: Array = []; var by_entry := {}; var hero := {}
 	for g: Dictionary in d.get("games", []):
-		if g.compare: by_entry[g.compare] = g
+		if g.get("showpiece", false): hero = g
+		elif g.compare: by_entry[g.compare] = g
 		else: front.append(g)
-	while front.size() < 4 or front.size() % 2: front.append({})
+	if not hero.is_empty(): z_start = -ROTUNDA; _showpiece(hero)
+	while front.size() < (4 if hero.is_empty() else 2) or front.size() % 2: front.append({})
+	var z := z_start - (2.4 if hero.is_empty() else 1.6)
 	z = _row(front, z)
 	var cmp: Variant = d.get("compare")
 	if cmp is Dictionary:
@@ -84,6 +96,35 @@ func _cabinet(c: Node3D, d: Dictionary) -> void:
 	if d.get("live") and playable: live_mats[id] = [mat, c]
 	host.add_target(t)
 
+## The one game that gets the whole first room: a brass orrery over the biggest screen in the place.
+func _showpiece(d: Dictionary) -> void:
+	add_child(Build.piece(M + "rotunda.glb", NIGHT, Vector3(0.1, 0.1, 0.1))); Build.solid(self, Vector3(0, 4.45, z_start * 0.5), Vector3(HALF * 2 + 1, 0.5, ROTUNDA))
+	var c := Node3D.new(); c.position = Vector3(0, 0, -4.3); add_child(c)
+	c.add_child(Build.piece(M + "showpiece.glb", NIGHT, Vector3(3.6, 2.7, 0.3))); Build.solid(c, Vector3(0, 1.4, -0.3), Vector3(3.8, 2.8, 2.2))
+	var old := c.find_child("screen", true, false) as Node3D; if old: old.visible = false
+	var screen := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = HERO; screen.mesh = q; screen.position = Vector3(0, 1.78, 0.105); c.add_child(screen)
+	var mat := ShaderMaterial.new(); mat.shader = preload("res://arcade/shaders/hero.gdshader"); screen.material_override = mat; covers.get_or_add(str(d.cover), []).append(mat)
+	var name_ := str(d.title).to_upper(); var show: Font = preload("res://arcade/fonts/Audiowide-Regular.ttf")
+	for side: Array in [["sign", 0.0, 2.2, 0.2], ["sign_back", PI, 1.7, 0.26]]:
+		var at := c.find_child(side[0], true, false) as Node3D
+		if at: var l := Build.label(name_, show, side[2], side[3], Color.html("ffd27a"), 1.25); l.position = at.position + Vector3(0, 0, 0.012 if side[1] == 0.0 else -0.012); l.rotation.y = side[1]; c.add_child(l)
+	crown = Build.piece(M + "planets.glb", NIGHT, Vector3(1.0, 0.1, 1.0)); crown.position = Vector3(0, 3.36, -0.3); crown.rotation = Vector3(0.2, 0, 0.1); c.add_child(crown)
+	sunlight = OmniLight3D.new(); sunlight.position = Vector3(0, 3.1, 0.9); sunlight.omni_range = 7.0; sunlight.light_energy = 2.0; sunlight.light_color = Color.html("ffd9a0"); c.add_child(sunlight)
+	for s: float in [-1.0, 1.0]: var o := OmniLight3D.new(); o.position = Vector3(s * 3.0, 1.6, -1.6 if s > 0 else -5.6); o.omni_range = 5.5; o.light_energy = 1.7; o.light_color = Color.html("ff6fdc") if s < 0 else Color.html("6fd8ff"); add_child(o); lights.append(o)
+	var stars := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2, ROTUNDA); stars.mesh = pm; stars.position = Vector3(0, 0.012, z_start * 0.5); var sm := ShaderMaterial.new(); sm.shader = preload("res://arcade/shaders/starlight.gdshader"); stars.material_override = sm; add_child(stars)
+	var ring := Build.piece(M + "marquee_ring.glb", NIGHT, Vector3(0.1, 0.1, 0.1)); ring.position = Vector3(0, 3.18, z_start - 0.45); add_child(ring)
+	for side: Array in [["sign", 0.0, "MORE GAMES"], ["sign_back", PI, name_]]:
+		var at := ring.find_child(side[0], true, false) as Node3D
+		if at: var l := Build.label(side[2], neon if side[1] == 0.0 else show, 2.8, 0.34, Color.html("ff9be8") if side[1] == 0.0 else Color.html("ffd27a"), 1.25); l.position = at.position + Vector3(0, 0, 0.012 if side[1] == 0.0 else -0.012); l.rotation.y = side[1]; ring.add_child(l)
+	var id: String = d.id
+	host.add_target({"id": id, "node": c, "at": Vector3(0, 1.6, 0.1), "reach": 4.6, "front": true, "title": str(d.title), "text": str(d.tagline), "verb": "play", "act": func() -> void: _coin(); _live(""); host.play({"id": id}, screen, HERO),
+		"info": func() -> void: if host.js: host.js.info(id), "warm": func() -> void: if host.js: host.js.warm(id)})
+
+func _process(dt: float) -> void:
+	if crown == null or not visible: return
+	for i in 4: var r := crown.find_child("ring_%d" % (i + 1), true, false) as Node3D; if r: r.rotate_y(dt * [0.9, 0.55, 0.34, 0.2][i])
+	sunlight.light_energy = 2.0 + 0.25 * sin(Time.get_ticks_msec() * 0.0016)
+
 func _arch(z: float, t: String) -> float:
 	var a := Build.piece(M + "arcade_arch.glb", DARK, Vector3(8.8, 3.2, 0.3)); a.position = Vector3(0, 0, z); add_child(a); var at := a.find_child("sign", true, false) as Node3D
 	var l := Build.label(t, neon, 4.7, 0.36, Color.html("ff9be8"), 1.2); l.position = (at.position if at else Vector3(0, 2.93, 0.18)) + Vector3(0, 0, 0.02); a.add_child(l)
@@ -91,16 +132,16 @@ func _arch(z: float, t: String) -> float:
 	return z - 1.3
 
 func _shell() -> void:
-	var deep := -z_end; var bays := ceili(deep / BAY)
+	var deep := z_start - z_end; var bays := ceili(deep / BAY)
 	for i in bays:
-		for s in 2: var b := Build.piece(M + "arcade_bay.glb", DARK, Vector3(0.1, 0.1, 0.1)); b.position = Vector3(0, 0, -BAY * (i + 0.5)); b.rotation.y = PI * s; add_child(b)
-	z_end = -BAY * bays
+		for s in 2: var b := Build.piece(M + "arcade_bay.glb", DARK, Vector3(0.1, 0.1, 0.1)); b.position = Vector3(0, 0, z_start - BAY * (i + 0.5)); b.rotation.y = PI * s; add_child(b)
+	z_end = z_start - BAY * bays; var mid := (z_start + z_end) * 0.5
 	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2, -z_end); fl.mesh = pm; fl.position = Vector3(0, 0, z_end * 0.5); var fm := ShaderMaterial.new(); fm.shader = preload("res://arcade/shaders/carpet.gdshader"); fl.material_override = fm; add_child(fl)
-	Build.solid(self, Vector3(0, -0.25, z_end * 0.5), Vector3(HALF * 2 + 1, 0.5, -z_end)); Build.solid(self, Vector3(0, HIGH + 0.25, z_end * 0.5), Vector3(HALF * 2 + 1, 0.5, -z_end))
+	Build.solid(self, Vector3(0, -0.25, z_end * 0.5), Vector3(HALF * 2 + 1, 0.5, -z_end)); Build.solid(self, Vector3(0, HIGH + 0.25, mid), Vector3(HALF * 2 + 1, 0.5, z_start - z_end))
 	for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * (HALF + 0.25), 1.6, z_end * 0.5), Vector3(0.5, 3.4, -z_end))
 	add_child(Build.box(Vector3(0, 1.6, z_end + 0.02), Vector3(HALF * 2, 3.2, 0.08), "plum", DARK)); Build.solid(self, Vector3(0, 1.6, z_end - 0.2), Vector3(HALF * 2, 3.4, 0.5))
 	var end := Build.label("THE ARCADE", neon, 6.0, 0.8, Color.html("ff7fdc"), 1.2); end.position = Vector3(0, 2.0, z_end + 0.08); add_child(end)
-	var z := -2.5
+	var z := z_start - 2.5
 	while z > z_end:
 		var o := OmniLight3D.new(); o.position = Vector3(0, 2.7, z); o.omni_range = 7.5; o.light_energy = 2.2; o.light_color = Color(1, 0.55, 0.9) if lights.size() % 2 == 0 else Color(0.5, 0.75, 1); add_child(o); lights.append(o); z -= 5.0
 	# the way in: an opening when another room is on the other side, a door when this room stands alone
@@ -115,6 +156,7 @@ func _shell() -> void:
 	host.add_target({"id": "door", "node": door, "at": Vector3(0, 1.3, 0), "reach": 2.6, "title": str(way.get("label", "Exit")).capitalize(), "text": "", "verb": "go out", "act": func() -> void: if host.js: host.js.go("door")})
 
 func watch(p: Vector3, is_here: bool) -> void:
+	in_front = p.z > z_start - 0.6
 	var near := p.z < 7.0 and p.z > z_end - 6.0 and absf(p.x) < 9.0; visible = near      # nothing is drawn while you are elsewhere
 	if near and not covers.is_empty() and host.js: _fetch_covers()
 	for l in lights: l.visible = near and absf(l.position.z - p.z) < 14.0

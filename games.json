@@ -1,7 +1,7 @@
 {
   "about": "One entry per game. 'from' is a published image (ghcr.io/owner/name:tag) or a folder in this repo. See docs/ADD-A-GAME.md.",
   "games": [
-    {"id": "orrery", "from": "ghcr.io/thrasherop/orrery_game:latest", "manifest": "manifests/orrery"},
+    {"id": "orrery", "from": "ghcr.io/thrasherop/orrery_game:latest", "manifest": "manifests/orrery", "showpiece": true},
     {"id": "comet-catch", "from": "./examples/comet-catch"},
     {"id": "gnomon", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/gnomon", "manifest": "manifests/gnomon", "compare": "gnomon-claude-opus-5-5", "optional": true},
     {"id": "please-leave-a-gap", "from": "ghcr.io/thrasherop/ai-platformers:latest", "path": "/srv/please-leave-a-gap", "manifest": "manifests/please-leave-a-gap", "compare": "please-leave-a-gap-gpt-6-astra", "optional": true},
