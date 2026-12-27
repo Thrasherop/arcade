@@ -1,6 +1,6 @@
 # What was tried
 
-Tested December 26, 2026 with headless Chrome 159 on an ordinary laptop, while other work was running on it. Nobody has played it with a real mouse and speakers yet. Firefox, Safari and real phones were not tested.
+Tested December 26, 2026 with headless Chrome 159 on an ordinary gaming laptop, while other work was running on it. Nobody has played it with a real mouse and speakers yet. Firefox, Safari and real phones were not tested.
 
 ## Three ways to play from the room
 
@@ -87,7 +87,7 @@ Sources: [Chrome's JSPI announcement](https://groups.google.com/a/chromium.org/g
 
 ## Docker
 
-The image builds in about 2 minutes on this PC and is 98 MB with only Orrery and Comet Catch. It ran with the settings in `deploy/compose.yaml` (read-only disk, almost no privileges), used about 20 MB of memory, and every check passed. All 16 games also passed through the same container with the local files mounted in.
+The image builds in about 2 minutes and is 98 MB with only Orrery and Comet Catch. It ran with the settings in `deploy/compose.yaml` (read-only disk, almost no privileges), used about 20 MB of memory, and every check passed. All 16 games also passed through the same container with the local files mounted in.
 
 ## Not tested
 

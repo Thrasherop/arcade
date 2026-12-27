@@ -30,7 +30,7 @@ The build reads the images directly and remembers which version of each it used.
 ## Updates
 
 - A new release changes nothing by itself. A daily check opens **a small pull request** here, and merging it builds the new arcade. Going back means listing the older version.
-- The server then has to pull the new image. the notes say a server polls for new images; the owner is said to do it by hand. I couldn't tell which from outside.
+- The server then has to pull the new image.
 
 ## Comparing AI models
 
@@ -50,13 +50,3 @@ The room's exit door and the plain menu lead to the mall (`site.json`). Set the 
 ## In the mall
 
 The arcade is a room of the mall: you walk through its door without a page load. The same room also works by itself. `arcade.thrasherop.dev` should lead to `mall.thrasherop.dev/?in=arcade`, so that saved games are the same whichever way someone comes in; browsers keep saves per address.
-
-## For the owner to decide
-
-1. **Go live?** Create the `arcade` repo and image, and point `arcade.thrasherop.dev` at it. Steps: [docs/DEPLOY.md](docs/DEPLOY.md).
-2. **Publish the AI games?** They need a home. I suggest one repo, `ai-platformers`, for all of them. Python games are published as readable source.
-3. **Show the full prompts** on the compare page? Only a one-line summary is there now.
-4. **Show transcripts?** They aren't included. They hold local paths, error dumps and unrelated chat, so each would need checking first.
-5. **Orrery's old address:** keep `orrery.thrasherop.dev` as well? I'd keep it. Saves made there don't follow to the arcade, because browsers keep saves per address.
-6. **Daily rebuild, or instant** (needs the tokens)?
-7. **Dear Odile on the web** lacks its ink outlines, because the effect needs a desktop-only renderer. Leave it with the note it has now, or have it adapted?

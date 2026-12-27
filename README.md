@@ -2,7 +2,7 @@
 
 A website of browser games: a 3D arcade room to walk around in, a plain menu for phones and slow computers, and a page that compares the same game made by different AI models.
 
-- [PLAN.md](PLAN.md): how it fits together and what's still to decide
+- [PLAN.md](PLAN.md): how it fits together
 - [docs/ADD-A-GAME.md](docs/ADD-A-GAME.md): adding, updating and going back. How to make a game is in the `game-templates` repo.
 - [docs/TECHNOLOGY.md](docs/TECHNOLOGY.md): what was tried and measured
 - [docs/DEPLOY.md](docs/DEPLOY.md): putting it on the server
