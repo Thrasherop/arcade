@@ -20,10 +20,12 @@ The mall's image carries this whole site under `/arcade/`. So with the mall onli
 
 To run the arcade by itself instead, follow all the steps, and set `"url": null` in `site.json` if there is no mall.
 
-## The AI games
+## The games
 
-They aren't published, so the first image would have only Orrery and Comet Catch. To add them:
+Each comes from its own repo's published release. Comet Catch and the AI-built platformers aren't published yet, so the first image would have only Orrery. For each of them:
 
-1. decide on publishing them, and create a repo, `ai-platformers`.
-2. It publishes one image with `/srv/<id>/` for each game, using the ids in `games.json`. The finished folders are listed in `games.local.json`. Don't commit the 40 MB `index.wasm` files to git: build the Godot games in that repo's workflow instead, the way this repo's Dockerfile builds the room.
-3. Make that package public, then remove `"optional": true` from those lines in `games.json`.
+1. create the repo on GitHub and push the local one, including `.github/workflows/release.yml`.
+2. Push the tag `v1.0.0`. The workflow builds it and publishes the package.
+3. Make the package public, then remove `"optional": true` from its line in `games.json`.
+
+For the daily update check: repo Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests".

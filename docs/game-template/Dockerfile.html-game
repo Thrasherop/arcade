@@ -1,3 +1,0 @@
-# A game that is only files: put them in /srv. Nothing runs from this image; the arcade copies the files out.
-FROM scratch
-COPY index.html arcade.json cover.png /srv/

@@ -57,7 +57,7 @@ const facts = (e) => [
   ['Lines of code', count(e.lines)], ['Starts today', e.runs == null ? 'not checked' : e.runs ? 'yes' : 'no']];
 const state = { prompt: null, picked: [] };
 const read = () => { const q = new URLSearchParams(location.hash.slice(1)); return { prompt: q.get('prompt'), entry: q.get('entry'), vs: q.get('vs')?.split(',') }; };
-const picture = (e) => e.cover ? h('img', { src: `../${e.cover}`, alt: `Screenshot of ${e.title}`, loading: 'lazy' }) : h('div', { class: 'noshot' }, e.finished ? 'No picture yet' : 'Still being made');
+const picture = (e) => e.cover ? h('img', { src: `../${e.cover}`, alt: `Screenshot of ${e.title}`, loading: 'lazy' }) : h('div', { class: 'noshot' }, e.finished !== false ? 'No picture yet' : 'Still being made');
 
 function card(e) {
   const on = state.picked.includes(e.id);
@@ -87,7 +87,7 @@ function draw() {
 // Games embedded here use the same kit as the 3D room, so F8 stops the one being played.
 window.roomkitHost = { says() {}, info() {}, leave: (win) => [...document.querySelectorAll('#side .stage')].find((s) => s.querySelector('iframe')?.contentWindow === win)?.stop() };
 const stations = await (await fetch('../stations.json')).json(), base = new URL('../', location.href).href;
-function details(e) { const s = Object.values(stations).find((s) => s.about.links?.[0]?.url.endsWith('=' + e.id)); if (!s) return; if (!s.done) { RoomStation(s, base); s.done = true; } const back = document.activeElement, shade = h('div', { class: 'rk-shade', onclick: (x) => { if (x.target === shade) shut(); } }), shut = () => { root.remove(); back?.focus(); removeEventListener('keydown', key); }, key = (x) => { if (x.code === 'Escape') shut(); }, root = h('div', { id: 'roomkit', style: 'position:fixed' }, shade); shade.append(RoomKit.about({ ...s.about, links: null }, shut)); document.body.append(root); addEventListener('keydown', key); shade.querySelector('.rk-body').focus(); }
+function details(e) { const s = stations[e.id] ?? stations['entry:' + e.id]; if (!s) return; if (!s.done) { RoomStation(s, base); s.done = true; } const back = document.activeElement, shade = h('div', { class: 'rk-shade', onclick: (x) => { if (x.target === shade) shut(); } }), shut = () => { root.remove(); back?.focus(); removeEventListener('keydown', key); }, key = (x) => { if (x.code === 'Escape') shut(); }, root = h('div', { id: 'roomkit', style: 'position:fixed' }, shade); shade.append(RoomKit.about({ ...s.about, links: null }, shut)); document.body.append(root); addEventListener('keydown', key); shade.querySelector('.rk-body').focus(); }
 function side(pair) {
   const box = $('side');
   const close = () => { box.hidden = true; box.replaceChildren(); document.body.style.overflow = ''; history.replaceState(null, '', `#prompt=${state.prompt}`); };

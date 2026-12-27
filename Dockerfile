@@ -23,10 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 WORKDIR /src
 COPY . .
 COPY --from=room /src/room/build ./room/build
-# GAMES is a fingerprint of all the game images (tools/digest.mjs). It changes when any game is updated,
-# which is what makes Docker run this step again.
-ARG GAMES=none
-RUN echo "games: $GAMES" && node tools/build.mjs --no-local
+RUN node tools/build.mjs --no-local
 
 FROM caddy:2-alpine
 COPY Caddyfile /etc/caddy/Caddyfile

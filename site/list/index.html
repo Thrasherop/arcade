@@ -21,15 +21,15 @@ import { h } from '../shared/dom.js';
 const c = await (await fetch('../catalog.json')).json();
 const phone = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
 const engine = { html: 'Opens instantly', godot: 'Godot', python: 'Python, needs Chrome or Edge' };
-const card = (g) => h('a', { class: 'card', href: `../${g.url}` },
-  h('img', { src: `../${g.cover}`, alt: '', loading: 'lazy', width: 640, height: 360 }),
+const card = (g) => h('a', { class: 'card', href: g.url ? `../${g.url}` : g.link.url },
+  g.cover && h('img', { src: `../${g.cover}`, alt: '', loading: 'lazy', width: 640, height: 360 }),
   h('div', { class: 't' }, h('h3', {}, g.title), h('p', {}, g.tagline),
     h('div', { class: 'tags' },
       phone && (g.phone ? h('span', { class: 'tag ok' }, 'Works on phones') : h('span', { class: 'tag warn' }, 'Needs a keyboard')),
-      h('span', { class: 'tag' }, engine[g.engine] ?? g.engine), g.weight === 'heavy' && h('span', { class: 'tag' }, 'Best on a fast computer'))));
+      h('span', { class: 'tag' }, g.url ? engine[g.engine] ?? g.engine : g.link.label), g.weight === 'heavy' && h('span', { class: 'tag' }, 'Best on a fast computer'))));
 const order = (a, b) => phone ? b.phone - a.phone : 0;
-document.getElementById('games').append(...c.games.filter((g) => !g.compare).sort(order).map(card));
-const vs = c.games.filter((g) => g.compare);
+document.getElementById('games').append(...c.games.filter((g) => !g.group).sort(order).map(card));
+const vs = c.games.filter((g) => g.group);
 if (vs.length) { document.getElementById('ai').hidden = false; document.getElementById('versus').append(...vs.sort(order).map(card)); }
 if (c.door?.url) { const d = document.getElementById('door'); d.href = c.door.url; d.hidden = false; }
 if (c.room) { const a = document.getElementById('room'); a.hidden = false; a.onclick = () => localStorage.setItem('arcade:view', 'room'); }

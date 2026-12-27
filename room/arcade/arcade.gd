@@ -43,7 +43,7 @@ func build(h: Node3D, d: Dictionary) -> void:
 	var front: Array = []; var by_entry := {}; var hero := {}
 	for g: Dictionary in d.get("games", []):
 		if g.get("showpiece", false): hero = g
-		elif g.compare: by_entry[g.compare] = g
+		elif g.group: by_entry[g.id] = g
 		else: front.append(g)
 	if not hero.is_empty(): z_start = -ROTUNDA; _showpiece(hero)
 	while front.size() < (4 if hero.is_empty() else 2) or front.size() % 2: front.append({})
@@ -55,7 +55,7 @@ func build(h: Node3D, d: Dictionary) -> void:
 		for p: Dictionary in cmp.prompts:
 			var list: Array = []
 			for e: Dictionary in cmp.entries:
-				if e.prompt == p.id: var g: Dictionary = by_entry.get(e.id, {}); list.append({"id": g.get("id", ""), "entry": e.id, "title": e.title, "tagline": g.get("tagline", e.get("note", "")), "model": e.model, "cover": e.cover, "colors": g.get("colors", _model_colors(e.model)), "live": g.get("live", false)})
+				if e.prompt == p.id: var g: Dictionary = by_entry.get(e.id, {}); list.append({"id": g.get("id", ""), "entry": e.id, "title": e.title, "tagline": str(g.get("tagline", e.get("note", ""))), "model": e.model, "cover": e.cover, "colors": g.colors if g.get("colors") else _model_colors(e.model), "live": g.get("live", false)})
 			if list.is_empty(): continue
 			var l := Build.label(p.title, plain, 5.2, 0.2, Color.html("8ff4ff"), 1.1); l.position = Vector3(0, 2.72, z + 0.3); add_child(l)
 			z = _row(list, z - 0.7) - 0.5
@@ -77,7 +77,7 @@ func _cabinet(c: Node3D, d: Dictionary) -> void:
 		var w := Build.piece(M + "cabinet_worn.glb", {"main": "2a2733", "accent": "4a4558"}, Vector3(0.94, 1.94, 0.8)); c.add_child(w); var at := w.find_child("text", true, false) as Node3D
 		if at: var t := Build.label("YOUR GAME\nHERE", plain, 0.4, 0.2, Color.html("2a2733")); t.transform = at.transform.orthonormalized().translated_local(Vector3(0, 0, 0.006)); t.basis = Basis(Vector3.RIGHT, Vector3(0, 0.9813, -0.1927), Vector3(0, 0.1927, 0.9813)); c.add_child(t)
 		return
-	var main: String = d.colors[0]; var accent: String = d.colors[1]
+	var look: Array = d.colors if d.get("colors") else ["#222233", "#ff4fd8"]; var main: String = look[0]; var accent: String = look[1]
 	var m := Build.piece(M + "cabinet.glb", {"main": main, "accent": accent, "glow_a": accent}, Vector3(0.94, 1.94, 0.8)); c.add_child(m)
 	for n in ["screen", "marquee"]: var o := m.find_child(n, true, false) as Node3D; if o and n == "screen": o.visible = false
 	var screen := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = SCREEN; screen.mesh = q; screen.transform = Transform3D(Basis(Vector3.RIGHT, Vector3(0, 0.9813, -0.1927), Vector3(0, 0.1927, 0.9813)), Vector3(0, 1.28, 0.095)); c.add_child(screen)
@@ -88,11 +88,14 @@ func _cabinet(c: Node3D, d: Dictionary) -> void:
 	if d.get("model"): var by := Build.label(d.model, plain, 0.7, 0.05, Color.WHITE); by.position = Vector3(0, 1.66, 0.262); c.add_child(by)
 	var pool := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(1.7, 1.5); pool.mesh = pm; pool.position = Vector3(0, 0.015, 0.95); var ps := StandardMaterial3D.new(); ps.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ps.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var pg := Gradient.new(); pg.set_color(0, Color.html(accent) * 0.34); pg.set_color(1, Color.BLACK); var pt := GradientTexture2D.new(); pt.gradient = pg; pt.fill = GradientTexture2D.FILL_RADIAL; pt.fill_from = Vector2(0.5, 0.35); pt.fill_to = Vector2(0.5, 0.95); pt.width = 64; pt.height = 64; ps.albedo_texture = pt; pool.material_override = ps; c.add_child(pool)
-	var id: String = d.id if d.get("id", "") != "" else "entry:" + str(d.entry); var playable: bool = d.get("id", "") != ""
+	var id: String = d.id if d.get("id", "") != "" else "entry:" + str(d.entry); var playable: bool = d.get("id", "") != "" and d.get("url", "here") != null
 	var t := {"id": id, "node": c, "at": Vector3(0, 1.35, 0.3), "reach": 2.7, "title": str(d.title), "text": str(d.get("tagline", "")) if d.get("tagline") else "", "verb": "play" if playable else "",
 		"info": func() -> void: if host.js: host.js.info(id)}
-	if playable: t["act"] = func() -> void: _coin(); _live(""); host.play({"id": id}, screen, SCREEN); t["warm"] = func() -> void: if host.js: host.js.warm(id)
-	else: t["verb"] = "read about it"; t["act"] = t["info"]; t["info"] = null
+	if playable:
+		t["act"] = func() -> void: _coin(); _live(""); host.play({"id": id}, screen, SCREEN)
+		t["warm"] = func() -> void: if host.js: host.js.warm(id)
+	else:
+		t["verb"] = "read about it"; t["act"] = t["info"]; t["info"] = null
 	if d.get("live") and playable: live_mats[id] = [mat, c]
 	host.add_target(t)
 

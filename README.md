@@ -3,8 +3,7 @@
 A website of browser games: a 3D arcade room to walk around in, a plain menu for phones and slow computers, and a page that compares the same game made by different AI models.
 
 - [PLAN.md](PLAN.md): how it fits together and what's still to decide
-- [docs/ADD-A-GAME.md](docs/ADD-A-GAME.md): adding a game or an AI comparison entry
-- [docs/MAKE-A-GAME.md](docs/MAKE-A-GAME.md): rules for a game that fits, written for an agent
+- [docs/ADD-A-GAME.md](docs/ADD-A-GAME.md): adding, updating and going back. How to make a game is in the `game-templates` repo.
 - [docs/TECHNOLOGY.md](docs/TECHNOLOGY.md): what was tried and measured
 - [docs/DEPLOY.md](docs/DEPLOY.md): putting it on the server
 
@@ -19,9 +18,9 @@ ARCADE_BIND=127.0.0.1 ARCADE_PORT=8124 ARCADE_ROOT=dist caddy run --config Caddy
 npm install && node tests/check.mjs             # opens every game in a headless browser
 ```
 
-`games.local.json` (not committed) maps a game's id to a folder, to try a game before it's published.
+`games.local.json` (not committed) maps a game's package to a folder, to try it before it's published.
 
-With Docker: `docker build --build-arg GAMES=$(node tools/digest.mjs) -t arcade . && docker run --rm -p 8124:80 arcade`
+With Docker: `docker build -t arcade . && docker run --rm -p 8124:80 arcade`
 
 ## Credits
 

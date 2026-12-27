@@ -21,7 +21,7 @@ const c1 = await head('/catalog.json'); say((await head('/catalog.json', { 'If-N
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'arcade-check-'));
 const b = await puppeteer.launch({ executablePath: exe, headless: true, userDataDir: profile, protocolTimeout: 180000,
   args: ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--mute-audio', '--no-first-run'], defaultViewport: { width: 1280, height: 720 } });
-for (const g of cat.games.filter((g) => !only.length || only.includes(g.id))) {
+for (const g of cat.games.filter((g) => g.url && (!only.length || only.includes(g.id)))) {
   const p = await b.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message.split('\n')[0])); p.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
   const t = Date.now(); let ok = true, fps = 0;
   try {

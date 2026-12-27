@@ -18,12 +18,13 @@ const problems = [], notes = [];
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 
 function checkManifest(m, id) {
-  const bad = (s) => problems.push(`${id}: arcade.json: ${s}`);
-  if (m.id !== id) bad(`id is "${m.id}" but games.json says "${id}"`);
+  const bad = (s) => problems.push(`${id}: arcade.json: ${s}`), web = m.delivery === 'web';
+  if (m.id !== id) bad(`id is "${m.id}", expected "${id}"`);
   if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(id)) bad('id must be lowercase letters, digits and dashes');
-  for (const k of ['title', 'tagline', 'engine', 'cover']) if (typeof m[k] !== 'string' || !m[k]) bad(`"${k}" is missing`);
-  if (!['light', 'medium', 'heavy'].includes(m.weight)) bad('"weight" must be light, medium or heavy');
-  if (typeof m.phone !== 'boolean') bad('"phone" must be true or false');
+  for (const k of web ? ['title', 'tagline', 'engine', 'cover'] : ['title']) if (typeof m[k] !== 'string' || !m[k]) bad(`"${k}" is missing`);
+  if (web && !['light', 'medium', 'heavy'].includes(m.weight)) bad('"weight" must be light, medium or heavy');
+  if (web && typeof m.phone !== 'boolean') bad('"phone" must be true or false');
+  if (m.link && !/^https:\/\//.test(m.link.url ?? '')) bad('"link" must start with https://');
 }
 
 // Every Godot game of the same version ships an identical ~40 MB engine. Keep one copy at
@@ -69,50 +70,62 @@ async function pythonRuntime() {
   return (pythonDir = name);
 }
 
-async function addGame(g, local) {
-  const work = path.join(CACHE, 'work', g.id); fs.rmSync(work, { recursive: true, force: true });
-  let src, build = null;
-  if (local[g.id]) { src = R(local[g.id]); notes.push(`${g.id}: using the local folder from games.local.json`); }
-  else if (/^\.\.?\//.test(g.from)) src = R(g.from);
-  else {
-    const img = await resolveImage(g.from); build = img.digest;
-    src = await extractImage(img, g.path ?? '/srv', work, path.join(CACHE, 'layers'));
-  }
-  const files = walk(src).map((f) => path.relative(src, f)).filter((f) => !/(^|[\\/])(\.git|node_modules)([\\/]|$)|^Dockerfile$|\.import$/.test(f));
-  if (!files.includes('index.html')) throw new Error(`${g.id}: no index.html`);
-  const out = D('play', g.id);
-  for (const f of files) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.copyFileSync(path.join(src, f), path.join(out, f)); }
-  if (g.manifest) for (const f of fs.readdirSync(R(g.manifest))) if (!fs.existsSync(path.join(out, f))) fs.copyFileSync(R(g.manifest, f), path.join(out, f));
-  if (!fs.existsSync(path.join(out, 'arcade.json'))) throw new Error(`${g.id}: no arcade.json in the game or in manifests/`);
-  const m = json(path.join(out, 'arcade.json')); checkManifest(m, g.id);
-  if (m.cover && !fs.existsSync(path.join(out, m.cover))) problems.push(`${g.id}: cover "${m.cover}" is missing`);
-
-  const page = path.join(out, 'index.html'); let html = fs.readFileSync(page, 'utf8');
-  for (const [, u] of html.matchAll(/(?:src|href)="(\/[^/"][^"]*)"/g)) problems.push(`${g.id}: index.html uses the absolute path ${u}; use a relative one`);
-  const r = shareGodotEngine(out, html, g.id); html = r.html;
-  if (html.includes('../../engine/python/')) { r.engine = await pythonRuntime(); html = html.replaceAll('../../engine/python/', `../../engine/${r.engine}/`); }
-  html = html.replace(/<head[^>]*>/i, (h) => `${h}\n<script src="../../kit/game.js" data-game="${g.id}"></script>`);
-  if (!html.includes('kit/game.js')) problems.push(`${g.id}: index.html has no <head>`);
-  fs.writeFileSync(page, html); for (const z of ['.br', '.gz']) fs.rmSync(page + z, { force: true });
-  const bytes = walk(out).filter((f) => !/\.(br|gz)$/.test(f)).reduce((n, f) => n + fs.statSync(f).size, 0);
-  return { id: g.id, title: m.title, tagline: m.tagline, engine: m.engine, controls: m.controls ?? [], phone: m.phone, weight: m.weight,
-    live: !!m.live, note: m.note ?? null, colors: m.colors ?? ['#222233', '#ff4fd8'], url: `play/${g.id}/`, cover: `play/${g.id}/${m.cover}`,
-    compare: g.compare ?? null, ...(g.showpiece ? { showpiece: true } : {}), build, engineId: r.engine ?? null, bytes, keys: m.keys ?? null, about: m.about ?? null, files: files.filter((f) => /[.](pck|zip)$/.test(f)).map((f) => `play/${g.id}/${f.replaceAll('\\', '/')}`) };
+// The page around a Python game: the game brings game.zip, the arcade brings Python.
+function pythonPage(m) {
+  const esc = (s) => s.replace(/[&<]/g, (c) => ({ '&': '&amp;', '<': '&lt;' })[c]);
+  return fs.readFileSync(R('runtimes/python/index.html'), 'utf8').replaceAll('__TITLE__', () => esc(m.title)).replaceAll('__RUNTIME__/', '../../engine/python/')
+    .replace('__GL2__', String(!!m.python?.gl2)).replace('__PACKAGES__', JSON.stringify(['numpy', 'pygame-ce'])).replace('__ARGS__', () => `${JSON.stringify(m.python?.main ?? 'main.py').replaceAll('"', "'")}, ${JSON.stringify(m.python?.args ?? [])}`);
 }
 
-function compareData(games) {
-  const file = R('compare/entries.json'); if (!fs.existsSync(file)) return null;
-  const { entries, source } = json(file), extra = json(R('compare/extra.json')), prompts = json(R('compare/prompts.json')).prompts;
-  const byEntry = new Map(games.filter((g) => g.compare).map((g) => [g.compare, g]));
-  for (const id of [...byEntry.keys(), ...Object.keys(extra.entries)]) if (!entries.some((e) => e.id === id)) notes.push(`compare: "${id}" is not in compare/entries.json yet, so it has no comparison card (import the newer metadata.json)`);
-  const list = entries.map((e) => {
-    const g = byEntry.get(e.id), x = extra.entries[e.id] ?? {};
-    const shot = ['webp', 'png', 'jpg'].map((t) => `shots/${e.id}.${t}`).find((f) => fs.existsSync(R('compare', f)));
-    if (!extra.entries[e.id]) notes.push(`compare: ${e.id} has no line in compare/extra.json yet (fine, it just has no note)`);
-    return { ...e, ...x, play: g?.url ?? null, title: g?.title ?? e.name, cover: g?.cover ?? (shot ? `compare/${shot}` : null) };
-  });
-  if (fs.existsSync(R('compare/shots'))) fs.cpSync(R('compare/shots'), D('compare/shots'), { recursive: true });
-  return { source, prompts, entries: list };
+// One line of games.json: a release of a single game or of a whole comparison group. Both hold release.json and a folder per game.
+async function addRelease(r, local) {
+  const name = r.from.split('/').pop(), work = path.join(CACHE, 'work', name); fs.rmSync(work, { recursive: true, force: true }); let src, build = null;
+  if (!/^(\d+\.\d+\.\d+|latest)$/.test(r.version ?? '') || (r.version === 'latest' && !r.digest)) throw new Error(`${r.from}: games.json must name an exact version, like "1.2.0"`);
+  if (local[r.from]) {        // a folder of releases (then the listed version is used), or one build that isn't released yet
+    const dir = R(local[r.from]), one = path.join(dir, r.version); src = fs.existsSync(one) ? one : dir;
+    if (!fs.existsSync(path.join(src, 'release.json'))) throw new Error(`${r.from}: ${local[r.from]} has neither ${r.version}/ nor a release.json`);
+    notes.push(`${name}: from the folder in games.local.json`);
+  } else { const img = await resolveImage(`${r.from}:${r.version}${r.digest ? '@' + r.digest : ''}`); build = img.digest; src = await extractImage(img, '/srv', work, path.join(CACHE, 'layers')); }
+  if (r.manifest) {           // made before the templates: only web files, described by a folder in this repo
+    const m = json(R(r.manifest, 'arcade.json')); for (const f of fs.readdirSync(R(r.manifest))) if (!fs.existsSync(path.join(src, f))) fs.copyFileSync(R(r.manifest, f), path.join(src, f));
+    return { games: [await addGame(src, m.id, r, { build, version: r.version })], prompts: [] };
+  }
+  const rel = json(path.join(src, 'release.json')); if (rel.format !== 1) throw new Error(`${name}: this release has format ${rel.format}, which this arcade doesn't know`);
+  if (rel.version !== r.version) { if (!local[r.from]) throw new Error(`${name}: games.json says ${r.version} but the release says ${rel.version}`); notes.push(`${name}: using the unreleased build of ${rel.version}`); }
+  const group = rel.kind === 'comparison' ? rel.id : null, games = [], prompts = (rel.prompts ?? []).map((p) => ({ ...p, id: `${group}.${p.id}`, group: rel.title, text: p.text ? `compare/${group}/${p.text}` : null }));
+  for (const id of rel.games) { if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`${name}: bad game id`); games.push(await addGame(path.join(src, id), id, r, { build, version: rel.version, group })); }
+  if (fs.existsSync(path.join(src, 'prompts'))) fs.cpSync(path.join(src, 'prompts'), D('compare', group, 'prompts'), { recursive: true });
+  return { games, prompts };
+}
+
+async function addGame(src, id, r, { build, version, group = null }) {
+  const files = walk(src).map((f) => path.relative(src, f)).filter((f) => !/(^|[\\/])(\.git|node_modules)([\\/]|$)|^Dockerfile$|\.import$/.test(f)), out = D('play', id);
+  if (fs.existsSync(out)) throw new Error(`two games are called "${id}"`);
+  for (const f of files) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.copyFileSync(path.join(src, f), path.join(out, f)); }
+  const m = json(path.join(out, 'arcade.json')); m.delivery ??= 'web'; checkManifest(m, id); const has = (f) => fs.existsSync(path.join(out, f)) ? `play/${id}/${f}` : null;
+  if (m.cover && !has(m.cover)) problems.push(`${id}: cover "${m.cover}" is missing`);
+  let engineId = null;
+  if (m.delivery === 'web') {
+    const page = path.join(out, 'index.html'); if (!fs.existsSync(page) && m.engine === 'python' && has('game.zip')) fs.writeFileSync(page, pythonPage(m));
+    if (!fs.existsSync(page)) throw new Error(`${id}: no index.html`); let html = fs.readFileSync(page, 'utf8');
+    for (const [, u] of html.matchAll(/(?:src|href)="(\/[^/"][^"]*)"/g)) problems.push(`${id}: index.html uses the absolute path ${u}; use a relative one`);
+    ({ html, engine: engineId = null } = shareGodotEngine(out, html, id));
+    if (html.includes('../../engine/python/')) { engineId = await pythonRuntime(); html = html.replaceAll('../../engine/python/', `../../engine/${engineId}/`); }
+    html = html.replace(/<head[^>]*>/i, (h) => `${h}\n<script src="../../kit/game.js" data-game="${id}"></script>`);
+    if (!html.includes('kit/game.js')) problems.push(`${id}: index.html has no <head>`);
+    fs.writeFileSync(page, html); for (const z of ['.br', '.gz']) fs.rmSync(page + z, { force: true });
+  }
+  const bytes = walk(out).filter((f) => !/\.(br|gz)$/.test(f)).reduce((n, f) => n + fs.statSync(f).size, 0), made = m.made ?? null;
+  return { id, title: m.title, tagline: m.tagline ?? '', delivery: m.delivery, engine: m.engine ?? null, controls: m.controls ?? [], phone: !!m.phone, weight: m.weight ?? null,
+    live: !!m.live, note: m.note ?? null, colors: m.colors ?? null, url: m.delivery === 'web' ? `play/${id}/` : null, link: m.link ?? null, cover: m.cover ? `play/${id}/${m.cover}` : null,
+    group, ...(r.showpiece ? { showpiece: true } : {}), version, build, engineId, bytes, keys: m.keys ?? null, about: m.about ?? null, made: made && group ? { ...made, prompt: `${group}.${made.prompt}` } : made,
+    files: files.filter((f) => /[.](pck|zip)$/.test(f)).map((f) => `play/${id}/${f.replaceAll('\\', '/')}`), prompt: has('prompt.txt'), transcript: has('transcript.json') };
+}
+
+// The compare area: every implementation of every group, playable or not, oldest first.
+function compareData(all, prompts) {
+  const entries = all.filter((g) => g.group).map((g) => ({ id: g.id, ...g.made, title: g.title, tagline: g.tagline, play: g.url, cover: g.cover })).sort((a, b) => (a.date ?? '') < (b.date ?? '') ? -1 : 1);
+  return entries.length ? { prompts, entries } : null;
 }
 
 const PACK = /\.(wasm|js|mjs|html|css|json|svg|pck|txt|webmanifest|py|glsl|data)$/;
@@ -141,11 +154,12 @@ const t0 = Date.now();
 fs.rmSync(DIST, { recursive: true, force: true }); fs.mkdirSync(DIST, { recursive: true });
 fs.cpSync(R('site'), DIST, { recursive: true });
 const local = fs.existsSync(R('games.local.json')) && !process.argv.includes('--no-local') ? json(R('games.local.json')) : {};
-const games = [];
-for (const g of json(R('games.json')).games) {
-  try { games.push(await addGame(g, local)); console.log(`  + ${g.id}`); }
-  catch (e) { fs.rmSync(D('play', g.id), { recursive: true, force: true }); if (g.optional) notes.push(`${g.id}: left out (${e.message})`); else problems.push(e.message); }
+const all = [], prompts = [];
+for (const r of json(R('games.json')).games) {
+  try { const x = await addRelease(r, local); all.push(...x.games); prompts.push(...x.prompts); console.log(`  + ${r.from.split('/').pop()} ${r.version}: ${x.games.length === 1 ? x.games[0].title : `${x.games.filter((g) => g.url).length} to play, ${x.games.length} to compare`}`); }
+  catch (e) { if (r.optional) notes.push(`${r.from}: left out (${e.message})`); else problems.push(e.message); }
 }
+const games = all.filter((g) => !g.group || g.url);      // what stands in the room as something to play or get
 if (games.filter((g) => g.showpiece).length > 1) problems.push('games.json: only one game can be the showpiece');
 const room = R('room/build'), kit = fs.readFileSync(R('site/kit/VERSION'), 'utf8').trim();
 if (fs.readFileSync(R('room/kit/VERSION'), 'utf8').trim() !== kit) problems.push('site/kit and room/kit are different versions: run sync.mjs in the room kit');
@@ -159,25 +173,26 @@ if (fs.existsSync(path.join(room, 'index.html'))) {
 } else notes.push('room/build is missing, so only the plain menu is included (run tools/build-room)');
 // site.local.json (not committed) can point the door somewhere else while trying things on this computer.
 // One page of facts per screen, for the information panel. Prompts and transcripts appear only when they are approved in
-// compare/transcripts.json, or, on this computer only, from the folder named in games.local.json as ":transcripts".
+// the game's own arcade.json, or, on this computer only, from the folder named in games.local.json as ":transcripts".
 const CONTROL = { keyboard: 'keyboard', mouse: 'mouse', touch: 'touch', gamepad: 'gamepad' };
-function stations(games, compare) {
-  const rules = json(R('compare/transcripts.json')), drafts = local[':transcripts'] ? R(local[':transcripts']) : null, out = {};
-  const published = (id, ext, dir) => { const f = R('compare', dir, id + ext), draft = drafts && path.join(drafts, id + ext); const from = rules.approved.includes(id) && fs.existsSync(f) ? f : draft && fs.existsSync(draft) ? draft : null; if (!from) return null; fs.mkdirSync(D('compare', dir), { recursive: true }); fs.copyFileSync(from, D('compare', dir, id + ext)); return { url: `compare/${dir}/${id}${ext}`, draft: from === draft }; };
+function stations(all, compare) {
+  const drafts = local[':transcripts'] ? R(local[':transcripts']) : null, out = {}; let draft = false;
+  const text = (g, what, ext, dir) => { if (g[what]) return g[what]; const f = drafts && path.join(drafts, (g.made?.metadata ?? g.id) + ext); if (!f || !fs.existsSync(f)) return null; draft = true; fs.mkdirSync(D('compare', dir), { recursive: true }); fs.copyFileSync(f, D('compare', dir, g.id + ext)); return `compare/${dir}/${g.id}${ext}`; };
   const facts = (e) => [['Model', e.model], ['Reasoning', e.reasoning ?? 'not recorded'], ['Made with', e.tool], ['Date', e.date], ['Messages sent', e.messages], ['Messages until it started', e.messages_to_start], ['Work time', e.work_seconds], ['Thinking', e.think_seconds], ['Lines of code', e.lines], ['Commands and edits', e.tool_calls]].filter(([, v]) => v != null && v !== '');
-  const how = (g) => g?.keys ?? (g ? [['Plays with', g.controls.map((c) => CONTROL[c] ?? c).join(', ')]] : null);
-  for (const e of compare?.entries ?? []) {
-    const g = games.find((x) => x.compare === e.id), p = compare.prompts.find((x) => x.id === e.prompt), pr = published(e.id, '.txt', 'prompts'), tr = published(e.id, '.json', 'transcripts');
-    out[g ? g.id : 'entry:' + e.id] = { id: g?.id ?? 'entry:' + e.id, title: e.title, url: g?.url ?? null, cover: e.cover, warm: g?.files, about: { title: e.title, sub: e.model, model: e.model, picture: e.cover, text: g?.tagline ?? null, notes: [e.note, e.web_note, e.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`].filter(Boolean), facts: facts(e), controls: how(g), prompt: pr?.url, transcript: tr?.url, unreviewed: !!(pr?.draft || tr?.draft), links: [{ label: 'Compare with other models', url: `compare/#entry=${e.id}` }] } };
+  const how = (g) => g.keys ?? (g.controls.length ? [['Plays with', g.controls.map((c) => CONTROL[c] ?? c).join(', ')]] : null);
+  for (const g of all) {
+    const e = g.made, p = g.group && compare.prompts.find((x) => x.id === e.prompt); draft = false; const prompt = text(g, 'prompt', '.txt', 'prompts') ?? p?.text, transcript = text(g, 'transcript', '.json', 'transcripts');
+    out[g.url || !g.group ? g.id : 'entry:' + g.id] = { id: g.id, title: g.title, url: g.url, cover: g.cover, warm: g.files, about: { title: g.title, sub: e?.model, model: e?.model, picture: g.cover, text: g.tagline || null,
+      notes: [...(g.about ?? []), g.note, e?.note, e?.web_note, e?.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`].filter(Boolean), facts: e?.model ? facts(e) : null, controls: how(g), prompt, transcript, unreviewed: draft,
+      links: [g.link && { label: g.link.label, url: g.link.url }, g.group && { label: 'Compare with other models', url: `compare/#entry=${g.id}` }].filter(Boolean) } };
   }
-  for (const g of games) out[g.id] ??= { id: g.id, title: g.title, url: g.url, cover: g.cover, warm: g.files, about: { title: g.title, picture: g.cover, text: g.tagline, notes: [...(g.about ?? []), g.note].filter(Boolean), controls: how(g) } };
   return out;
 }
 const site = { ...json(R('site.json')), ...(!process.argv.includes('--no-local') && fs.existsSync(R('site.local.json')) ? json(R('site.local.json')) : {}) };
 if (site.door?.url && !(site.door.url.startsWith("https://") || site.door.url.startsWith("http://localhost"))) problems.push("site.json: the address of the door must start with https://");
-const cmp = compareData(games);
+const cmp = compareData(all, prompts);
 fs.writeFileSync(D('catalog.json'), JSON.stringify({ ...site, room: fs.existsSync(D('room/index.html')), games, compare: cmp }));
-fs.writeFileSync(D('stations.json'), JSON.stringify(stations(games, cmp)));
+fs.writeFileSync(D('stations.json'), JSON.stringify(stations(all, cmp)));
 if (!FAST) for (const f of walk(DIST)) if (PACK.test(f)) compress(f);
 stampTimes(walk(DIST));
 for (const n of notes) console.log('  note: ' + n);

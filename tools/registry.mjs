@@ -28,6 +28,11 @@ export async function resolveImage(ref) {
   return { ref, digest, layers: man.layers, get };
 }
 
+// Every version a package has published.
+export async function listTags(from) { const img = await resolveImage(`${from}:latest`).catch(() => null), repo = from.replace(/^ghcr\.io\//, ''); if (img) return (await (await img.get('tags/list?n=1000')).json()).tags ?? [];
+  const t = await fetch(`https://ghcr.io/token?scope=repository:${repo}:pull`); if (!t.ok) throw new Error(`${from}: the registry refused access (${t.status}). Is the package public?`);
+  const r = await fetch(`https://ghcr.io/v2/${repo}/tags/list?n=1000`, { headers: { Authorization: `Bearer ${(await t.json()).token}` } }); if (!r.ok) throw new Error(`${from}: registry answered ${r.status}. Is the package published and public?`); return (await r.json()).tags ?? []; }
+
 export async function extractImage(img, wanted, outDir, cacheDir) {
   fs.mkdirSync(cacheDir, { recursive: true }); fs.mkdirSync(outDir, { recursive: true });
   const prefix = wanted.replace(/^\/|\/$/g, '');
