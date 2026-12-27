@@ -83,6 +83,10 @@ Sources: [Chrome's JSPI announcement](https://groups.google.com/a/chromium.org/g
 - `index.wasm` for Orrery is 6.3 MB compressed, not 9.
 - The `orrery_game` image is already public.
 
+## Docker
+
+The image builds in about 2 minutes on this PC and is 98 MB with only Orrery and Comet Catch. It ran with the settings in `deploy/compose.yaml` (read-only disk, almost no privileges), used about 20 MB of memory, and every check passed. All 16 games also passed through the same container with the local files mounted in.
+
 ## Not tested
 
-Docker (installed here but not running; starting it could have interrupted other work on the PC), the GitHub workflow, nginx, and real phones. The build itself was tested from a clean copy of the repo, and the web server ran with the same Caddyfile.
+The GitHub workflow, the nginx file, Firefox, Safari, real phones, and playing by hand.

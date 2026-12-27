@@ -10,7 +10,7 @@ const num = (x) => typeof x === 'number' && isFinite(x) ? x : null;
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const sum = (l) => l.some((x) => num(x) != null) ? l.reduce((a, x) => a + (num(x) ?? 0), 0) : null;
 const PROMPT = (g) => /^earlier/.test(g) ? 'prompt-0' : /^prompt 1/.test(g) ? 'prompt-1' : /^prompt 2/.test(g) ? 'prompt-2' : slug(g);
-const VARIANT = (g) => /follow-up/.test(g) ? 'after one follow-up request' : /slightly different/.test(g) ? 'prompt worded slightly differently' : null;
+const VARIANT = (g) => /follow-up|feedback/.test(g) ? 'second version, after feedback' : /slightly different/.test(g) ? 'prompt worded slightly differently' : null;
 const tool = (s) => (s ?? '').split(/ chat "|[,;(]/)[0].trim() || null;   // drops chat titles
 const seen = new Set();
 const entries = src.games.map((g) => {

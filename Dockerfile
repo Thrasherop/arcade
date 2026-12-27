@@ -2,16 +2,16 @@
 # 1. Export the 3D room.  2. Collect every game into one site.  3. Serve it with Caddy.
 
 FROM node:22-bookworm-slim AS room
-ARG GODOT=4.7.2
+ARG GODOT_VERSION=4.7.2
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip && rm -rf /var/lib/apt/lists/*
 COPY tools/fetch-from-zip.mjs /tools/
 # Only the one web template is fetched, not the 1.3 GB bundle. Change both checksums when changing the version.
-RUN set -eux; base="https://github.com/godotengine/godot/releases/download/${GODOT}-stable"; \
-    curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT}-stable_linux.x86_64.zip"; \
+RUN set -eux; base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"; \
+    curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"; \
     echo "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  /tmp/godot.zip" | sha512sum -c -; \
-    unzip -q /tmp/godot.zip -d /tmp; mv /tmp/Godot_v${GODOT}-stable_linux.x86_64 /usr/local/bin/godot; rm /tmp/godot.zip; \
-    t="/root/.local/share/godot/export_templates/${GODOT}.stable"; mkdir -p "$t"; \
-    node /tools/fetch-from-zip.mjs "$base/Godot_v${GODOT}-stable_export_templates.tpz" "$t" 'web_nothreads_release.zip|version.txt'; \
+    unzip -q /tmp/godot.zip -d /tmp; mv /tmp/Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot; rm /tmp/godot.zip; \
+    t="/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable"; mkdir -p "$t"; \
+    node /tools/fetch-from-zip.mjs "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" "$t" 'web_nothreads_release.zip|version.txt'; \
     echo "d3ee2f08cef0cf3cf6678a6355a92a8db48ccdd35cbd2e8bfd5f0e8a0b4032a0  $t/web_nothreads_release.zip" | sha256sum -c -
 WORKDIR /src
 COPY room ./room

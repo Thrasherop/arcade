@@ -66,6 +66,10 @@
     },
     "skybound-v2-claude-opus-5-6": {
       "note": "Follow-up: make it a climbing cloud of platforms, not a flat line. Its own bot finished 640 of 640 runs with damage off; a separate check with damage on finished 12 of 20."
+    },
+    "dear-odile-v2-claude-opus-5-6": {
+      "note": "The second version, after feedback: letting go at the top now throws you hardest. The model played level 1 and parts of three others by hand and fixed 10 problems.",
+      "web_note": "The web version is missing the desktop version's ink-outline effect."
     }
   }
 }

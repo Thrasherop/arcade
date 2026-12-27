@@ -38,7 +38,7 @@ The build reads the images directly and remembers which version of each it used.
 - `tools/import-metadata.mjs` reads the private `metadata.json` and copies **only** named facts: model, reasoning setting, dates, times, message counts, size. Messages, transcripts, file names and paths never get in.
 - Every entry becomes a card and a cabinet by itself. A public note for it is one line in `compare/extra.json`.
 - Any two can be opened side by side, playable next to each other.
-- 13 of the 21 entries can be played in the browser, including 9 of the Python ones. Dear Odile v2 is playable too, and joins the comparison once it's in `metadata.json`.
+- 14 of the 22 entries can be played in the browser, including 9 of the Python ones.
 
 ## Playing inside the cabinet
 

@@ -27,7 +27,7 @@
 		-Server
 	}
 
-	@hidden path */Dockerfile */.* 
+	@hidden path */Dockerfile */.*
 	respond @hidden 404
 
 	encode zstd gzip

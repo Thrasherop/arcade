@@ -13,5 +13,6 @@
   "colors": [
     "#27406b",
     "#f0a13c"
-  ]
+  ],
+  "note": "The web version is missing the desktop version's ink-outline effect."
 }
