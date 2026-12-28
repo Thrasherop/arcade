@@ -11,11 +11,19 @@
     { "form": "island", "floor": 2, "at": [-1.6, -11.2], "turn": 0, "places": 8, "for": ["ai-platformers.prompt-1"], "sign": true },
     { "form": "island", "floor": 2, "at": [-1.6, -16.9], "turn": 0, "places": 6, "for": ["ai-platformers.prompt-1"], "sign": true },
     { "form": "wall", "floor": 2, "at": [-1.6, -24], "turn": 0, "places": 4, "for": ["ai-platformers.prompt-0"], "sign": true },
-    { "form": "wall", "floor": 1, "at": [-7.4, -17.4], "turn": 90, "places": 2, "for": ["*"] },
+    { "form": "wall", "floor": 1, "at": [5.4, -24], "turn": 0, "places": 2, "for": ["*"] },
     { "form": "wall", "floor": 2, "at": [-7.4, -5.6], "turn": 90, "places": 2, "for": ["*"] }
   ],
   "props": [
     { "model": "counter", "floor": 1, "at": [-6.64, -9.4], "turn": 90, "size": [3.4, 2.6, 1.2], "sign": "PRIZES" },
-    { "model": "claw", "floor": 1, "at": [6.79, -4.3], "turn": -90, "size": [0.9, 2.1, 0.9], "sign": "CLAW" }
+    { "model": "claw", "floor": 1, "at": [6.79, -4.3], "turn": -90, "size": [0.9, 2.1, 0.9], "sign": "CLAW" },
+    { "model": "plant_neon", "floor": 1, "at": [-6.6, -2.2], "size": [1.2, 2.4, 1.2] },
+    { "model": "hoops", "floor": 1, "at": [-5.99, -13.6], "turn": 90, "size": [1.2, 2.45, 1.7], "middle": [0, -0.4], "sign": "HOOPS" },
+    { "model": "booth_bench", "floor": 1, "at": [-6.92, -18.2], "turn": 90, "size": [1.6, 0.46, 0.64] },
+    { "model": "snack_table", "floor": 1, "at": [-5.95, -18.2], "size": [0.95, 0.75, 0.95], "loose": true },
+    { "model": "soda", "floor": 1, "at": [-6.82, -20.9], "turn": 90, "size": [1.0, 2.0, 0.84] },
+    { "model": "photo_booth", "floor": 2, "at": [6.74, -2.2], "turn": -90, "size": [1.9, 2.15, 1.0], "sign": "PHOTOS" },
+    { "model": "plant_neon", "floor": 2, "at": [-6.6, -1.0], "size": [1.2, 2.4, 1.2] },
+    { "model": "booth_bench", "floor": 2, "at": [-6.92, -13.9], "turn": 90, "size": [1.6, 0.46, 0.64] }
   ]
 }

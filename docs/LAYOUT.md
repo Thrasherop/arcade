@@ -10,7 +10,7 @@ Metres. `x` runs across, 0 is the middle. `z` runs away from the entrances: 0 is
 | `ride` | Where one steps onto the escalators. They run 11.4 m towards the back. |
 | `openings` | Holes in the upper floor. Railings come by themselves. Keep them on the ceiling's grid (3.7 x 4 m), or the ceiling gets plain strips. |
 | `stands` | Groups of machines, see below |
-| `props` | Things that only stand there: a model from `room/arcade/models`, its size, and the text for its sign |
+| `props` | Things that only stand there: a model from `room/arcade/models`, its size, and the text for its sign. `middle` if the model's own middle isn't where its size counts from, `loose` for a small thing that may stand close to others |
 
 ## Stands
 

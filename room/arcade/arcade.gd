@@ -37,7 +37,7 @@ var plain: Font = preload("res://kit/fonts/Righteous-Regular.ttf")
 var wide: Font = preload("res://arcade/fonts/Audiowide-Regular.ttf")
 
 func inside(p: Vector3) -> bool: return absf(p.x) < half and p.z < (OUT if p.y > UP - 1.0 else 0.2) and p.z > -deep - 0.2 and p.y > -1.0 and p.y < UP + TOP + 0.3
-func mood() -> Dictionary: return {"sky": Color(0.02, 0.01, 0.05), "ambient": Color(0.74, 0.63, 1.0), "energy": 1.12, "fog": Color(0.09, 0.03, 0.16), "fog_density": 0.012}
+func mood() -> Dictionary: return {"sky": Color(0.02, 0.01, 0.05), "ambient": Color(0.74, 0.63, 1.0), "energy": 1.32, "fog": Color(0.09, 0.03, 0.16), "fog_density": 0.012}
 
 func build(h: Node3D, d: Dictionary) -> void:
 	host = h; data = d; name = "Arcade"; plan = d.layout; half = plan.half; deep = plan.deep
@@ -68,7 +68,7 @@ func _node(p: Dictionary) -> Node3D: var c := Node3D.new(); c.position = Vector3
 func _part(n: String, p: Dictionary, tint := DARK) -> Node3D: var c := _node(p); c.add_child(Build.piece(M + n + ".glb", tint, Vector3(0.5, 1.0, 0.5))); return c
 
 func _prop(p: Dictionary) -> void:
-	var c := _part(str(p.model), p); Build.solid(c, Vector3(0, p.size[1] * 0.5, 0), Vector3(p.size[0], p.size[1], p.size[2])); Build.shade(c, Vector3.ZERO, Vector2(p.size[0], p.size[2]), 0.6)
+	var c := _part(str(p.model), p); var mid := Vector3(p.middle[0], 0, p.middle[1]) if p.get("middle") else Vector3.ZERO; Build.solid(c, mid + Vector3(0, p.size[1] * 0.5, 0), Vector3(p.size[0], p.size[1], p.size[2])); Build.shade(c, mid, Vector2(p.size[0], p.size[2]), 0.6)
 	var at := c.find_child("sign", true, false) as Node3D
 	if at and p.get("sign"): var l := Build.label(str(p.sign), neon, p.size[0] * 0.62, 0.24 if p.size[0] > 1.5 else 0.12, Color.html("ffd27a"), 1.2); l.position = at.position + Vector3(0, 0, 0.012); c.add_child(l)
 
