@@ -291,7 +291,7 @@ func _people_and_light() -> void:
 	var big := Build.label("MODEL VS MODEL", neon, 6.0, 0.42, Color.html("ff9be8"), 1.2); big.position = Vector3(half - 0.19, UP + 1.75, -22.0); big.rotation.y = -PI / 2; big.pixel_size *= 0.55; add_child(big)
 
 func watch(p: Vector3, is_here: bool) -> void:
-	var near := p.z < 18.5 and p.z > -deep - 4.0 and absf(p.x) < half + 8.0; visible = near      # nothing is drawn while you are elsewhere
+	var near := p.z < 14.0 and p.z > -deep - 4.0 and absf(p.x) < half + 8.0; visible = near      # nothing is drawn while you are elsewhere, and from farther across the hall its roof would show above the shopfronts
 	if near and not boxes.is_empty() and host.js: _fetch_boxes(p)
 	if near and not covers.is_empty() and host.js: _fetch_covers()
 	if near and not table.is_empty() and not host.busy: _turn_table(p)
