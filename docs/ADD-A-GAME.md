@@ -33,3 +33,9 @@ A daily workflow looks for new releases and opens a pull request that changes on
 ```
 
 `":transcripts": "<folder>"` there shows cleaned transcripts that aren't approved yet, with a note saying so. They never reach the published site.
+
+## What the information panel shows
+
+`I` at a cabinet, or "Everything about it" on the compare page. For a comparison all of it comes from the group's `metadata.json`, through its release: model and setting and how they are known, dates, where it was run, messages, thinking and working time, how the prompt's wording differed, what was changed by hand, known problems. What isn't recorded says "unknown". The prompt and the transcript have tabs of their own. Releases made before these facts existed show a shorter list.
+
+A transcript is shown only if its game's id is under `approved` in `compare/transcripts.json`. Add an id there after a person has read the cleaned text. A release that contains an unapproved transcript is fine: the build leaves the file out.

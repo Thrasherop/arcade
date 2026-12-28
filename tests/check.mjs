@@ -36,4 +36,22 @@ for (const g of cat.games.filter((g) => g.url && (!only.length || only.includes(
 for (const [name, url, test] of [['menu', '/list/', () => document.querySelectorAll('.card').length], ['compare', '/compare/', () => document.querySelectorAll('.card').length], ...(cat.room ? [['room', '/room/', () => window.room?.started]] : [])]) {
   const p = await b.newPage(); try { await p.goto(base + url); await p.waitForFunction(test, { timeout: 60000 }); await sleep(1500); await p.screenshot({ path: path.join(shots, `page-${name}.png`) }); say(true, `page: ${name}`); } catch (e) { say(false, `page: ${name}`, e.message); } await p.close();
 }
+// The information panel: every entry of a comparison has the whole record, on the compare page and at its console in the room.
+const st = await (await head('/stations.json')).json(), cmp = Object.values(st).filter((x) => x.about.facts), NEED = ['Model', 'Reasoning setting', 'Made', 'Where it was run', 'Messages until it ran', 'Thinking time', 'The prompt’s wording', 'Changed by hand', 'Known problems and notes', 'Transcript'];
+if (cmp.length) {
+  const full = cmp.some((x) => x.about.facts.some(([k]) => k === 'Where it was run')), thin = !full ? [] : cmp.filter((x) => (!x.about.prompt && !x.about.facts.some(([, v]) => /its text isn’t published/.test(v))) || !x.about.controls || NEED.some((k) => !x.about.facts.some(([a, v]) => a === k && v))); if (full) say(!thin.length, `all ${cmp.length} compared games have the whole record`, thin.map((x) => x.id).join(', ')); else console.log('      (this comparison release has only the short record)');
+  const approved = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../compare/transcripts.json'), 'utf8')).approved, early = []; for (const x of cmp) if (!x.about.unreviewed && !approved.includes(x.id)) { if (x.about.transcript) early.push(x.id); for (const u of [`/play/${x.id}/transcript.json`, `/compare/transcripts/${x.id}.json`]) if ((await head(u)).status !== 404) early.push(u); }
+  say(!early.length, 'no transcript is served before it is approved', early.join(', ')); const drafts = cmp.filter((x) => x.about.unreviewed).length; if (drafts) console.log(`      (${drafts} show local drafts: this build is only for this computer)`);
+  const p = await b.newPage(), text = () => p.evaluate(() => document.querySelector('.rk-panel')?.innerText ?? ''), opened = () => p.waitForFunction(() => document.querySelector('.rk-x'), { timeout: 15000 }); const mine = cmp[0];
+  try {
+    await p.goto(base + '/compare/'); await p.waitForFunction(() => document.querySelectorAll('.card').length); const n = await p.evaluate(() => { const l = [...document.querySelectorAll('.card button')].filter((x) => /Everything about it/.test(x.textContent)); l[0]?.click(); return l.length; }); await opened(); await sleep(600);
+    const t = await text(); await p.screenshot({ path: path.join(shots, 'info-compare.png') }); await p.keyboard.press('Escape'); await sleep(500); say(n && n === await p.evaluate(() => document.querySelectorAll('.card').length) && /Model/.test(t) && /Reasoning/.test(t) && await p.evaluate(() => !document.querySelector('.rk-x')), 'compare page: the record opens, and Esc closes it', `${n} buttons`);
+  } catch (e) { say(false, 'compare page: the record', e.message); }
+  if (cat.room) try {
+    await p.goto(base + '/room/'); await p.waitForFunction(() => window.room?.started, { timeout: 60000 }); await sleep(1500); await p.mouse.click(640, 360); await sleep(700); const key = Object.keys(st).find((k) => st[k] === mine); await p.evaluate((k) => room.ask(k, 2.2), key); await sleep(1500);
+    await p.screenshot({ path: path.join(shots, 'info-hint.png') }); await p.keyboard.press('KeyI'); await opened(); await sleep(1200); const t = await text(); await p.screenshot({ path: path.join(shots, 'info-room.png') });
+    await p.keyboard.press('Escape'); await sleep(1200); const after = await p.evaluate(() => ({ gone: !document.querySelector('.rk-x'), mode: room.ask().mode })); say(/Model/.test(t) && /Reasoning/.test(t) && after.gone && after.mode === 'look', 'room: I opens the record at a console, Esc closes it and you go on looking', JSON.stringify(after));
+  } catch (e) { say(false, 'room: the record at a console', e.message.split('\n')[0]); }
+  await p.close();
+}
 await b.close().catch(() => {}); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch {} console.log(failed ? `${failed} failed` : 'all good'); process.exit(failed ? 1 : 0);

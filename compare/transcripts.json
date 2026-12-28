@@ -1,0 +1,4 @@
+{
+  "about": "Which conversations may be shown. A game's id is added to 'approved' only after a person has read its cleaned transcript. Everything else about a game is shown either way.",
+  "approved": []
+}

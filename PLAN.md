@@ -34,7 +34,7 @@ The build reads the images directly and remembers which version of each it used.
 
 ## Comparing AI models
 
-- Each implementation carries its own facts in `arcade.json`. The group's repo can fill them in from the private `metadata.json`, copying **only** named facts. Messages, transcripts, file names and paths never get in.
+- Each implementation carries its own facts in `arcade.json`. The group's repo can fill them in from the private `metadata.json`, copying **only** named facts. Messages, chat titles and paths never get in; a transcript is shown only after a person has approved it in `compare/transcripts.json`.
 - Every implementation becomes a card and a cabinet by itself.
 - Any two can be opened side by side, playable next to each other.
 - 14 of the 22 entries can be played in the browser, including 9 of the Python ones.

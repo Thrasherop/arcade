@@ -102,7 +102,9 @@ async function addRelease(r, local) {
 async function addGame(src, id, r, { build, version, group = null }) {
   const files = walk(src).map((f) => path.relative(src, f)).filter((f) => !/(^|[\\/])(\.git|node_modules)([\\/]|$)|^Dockerfile$|\.import$/.test(f)), out = D('play', id);
   if (fs.existsSync(out)) throw new Error(`two games are called "${id}"`);
-  for (const f of files) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.copyFileSync(path.join(src, f), path.join(out, f)); }
+  for (const f of files) { if (f === 'transcript.json') continue; fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.copyFileSync(path.join(src, f), path.join(out, f)); }
+  // A conversation leaves the release only when a person has read it and its id is in compare/transcripts.json.
+  let transcript = null; if (files.includes('transcript.json')) { if (approved.includes(id)) { fs.mkdirSync(D('compare', 'transcripts'), { recursive: true }); transcript = `compare/transcripts/${id}.json`; fs.copyFileSync(path.join(src, 'transcript.json'), D(transcript)); } else notes.push(`${id}: its transcript is left out until compare/transcripts.json approves it`); }
   const m = json(path.join(out, 'arcade.json')); m.delivery ??= 'web'; checkManifest(m, id); const has = (f) => fs.existsSync(path.join(out, f)) ? `play/${id}/${f}` : null;
   if (m.cover && !has(m.cover)) problems.push(`${id}: cover "${m.cover}" is missing`);
   let engineId = null;
@@ -120,12 +122,12 @@ async function addGame(src, id, r, { build, version, group = null }) {
   return { id, title: m.title, tagline: m.tagline ?? '', delivery: m.delivery, engine: m.engine ?? null, controls: m.controls ?? [], phone: !!m.phone, weight: m.weight ?? null,
     live: !!m.live, note: m.note ?? null, colors: m.colors ?? null, url: m.delivery === 'web' ? `play/${id}/` : null, link: m.link ?? (has('download.zip') ? { label: `Download (${size(has('download.zip'))})`, url: has('download.zip') } : null), cover: m.cover ? `play/${id}/${m.cover}` : null,
     group, ...(r.showpiece ? { showpiece: true } : {}), version, build, engineId, bytes, keys: m.keys ?? null, about: m.about ?? null, made: made && group ? { ...made, prompt: `${group}.${made.prompt}` } : made,
-    files: files.filter((f) => /[.](pck|zip)$/.test(f)).map((f) => `play/${id}/${f.replaceAll('\\', '/')}`), prompt: has('prompt.txt'), transcript: has('transcript.json') };
+    files: files.filter((f) => /[.](pck|zip)$/.test(f)).map((f) => `play/${id}/${f.replaceAll('\\', '/')}`), prompt: has('prompt.txt'), transcript };
 }
 
 // The compare area: every implementation of every group, playable or not, oldest first.
 function compareData(all, prompts) {
-  const entries = all.filter((g) => g.group).map((g) => ({ id: g.id, ...g.made, title: g.title, tagline: g.tagline, play: g.url, link: g.link, cover: g.cover })).sort((a, b) => (a.date ?? '') < (b.date ?? '') ? -1 : 1);
+  const entries = all.filter((g) => g.group).map((g) => ({ id: g.id, ...g.made, details: undefined, title: g.title, tagline: g.tagline, play: g.url, link: g.link, cover: g.cover })).sort((a, b) => (a.date ?? '') < (b.date ?? '') ? -1 : 1);
   return entries.length ? { prompts, entries } : null;
 }
 
@@ -155,7 +157,7 @@ const t0 = Date.now();
 fs.rmSync(DIST, { recursive: true, force: true }); fs.mkdirSync(DIST, { recursive: true });
 fs.cpSync(R('site'), DIST, { recursive: true });
 const local = fs.existsSync(R('games.local.json')) && !process.argv.includes('--no-local') ? json(R('games.local.json')) : {};
-const all = [], prompts = [];
+const all = [], prompts = [], approved = json(R('compare/transcripts.json')).approved;
 for (const r of json(R('games.json')).games) {
   try { const x = await addRelease(r, local); all.push(...x.games); prompts.push(...x.prompts); console.log(`  + ${r.from.split('/').pop()} ${r.version}: ${x.games.length === 1 ? x.games[0].title : `${x.games.filter((g) => g.url).length} to play, ${x.games.length} to compare`}`); }
   catch (e) { if (r.optional) notes.push(`${r.from}: left out (${e.message})`); else problems.push(e.message); }
@@ -173,18 +175,45 @@ if (fs.existsSync(path.join(room, 'index.html'))) {
   fs.writeFileSync(D('room.json'), JSON.stringify({ kit, godot: '4.7.2', engine: r.engine, pack: 'room/arcade.pck', packBytes: fs.statSync(D('room/arcade.pck')).size, script: 'res://arcade/arcade.gd', data: 'catalog.json', stations: 'stations.json' }));
 } else notes.push('room/build is missing, so only the plain menu is included (run tools/build-room)');
 // site.local.json (not committed) can point the door somewhere else while trying things on this computer.
-// One page of facts per screen, for the information panel. Prompts and transcripts appear only when they are approved in
-// the game's own arcade.json, or, on this computer only, from the folder named in games.local.json as ":transcripts".
-const CONTROL = { keyboard: 'keyboard', mouse: 'mouse', touch: 'touch', gamepad: 'gamepad' };
+// One page of facts per screen, for the information panel (site/kit/kit.js draws it). Prompts and transcripts appear only when
+// they are approved, or, on this computer only, from the folder named in games.local.json as ":transcripts".
+const CONTROL = { keyboard: 'keyboard', mouse: 'mouse', touch: 'touch', gamepad: 'gamepad' }, UNKNOWN = 'unknown';
+const span = (s) => s < 90 ? `${+s.toFixed(s < 10 ? 1 : 0)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`, each = (l) => l.map((s) => s == null ? '?' : span(s)).join(', ');
+const day = (d) => { const m = /^(\d{4})-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/.exec(d ?? ''); return m ? `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m[2] - 1]} ${+m[3]}, ${m[1]}${m[4] ? `, ${m[4]}` : ''}` : null; };
+const many = (n, one, more = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`, source = (v, s) => s ? `${v} (known from: ${s})` : v;
+// What is known about how a game was made. What wasn't recorded says so.
+function madeFacts(e, { prompt, transcript }) {
+  const d = e.details; if (!d) return [['Model', e.model], ['Reasoning', e.reasoning ?? UNKNOWN], ['Made with', e.tool], ['Date', day(e.date)], ['Messages sent', e.messages], ['Messages until it ran', e.messages_to_start], ['Working time', e.work_seconds != null && span(e.work_seconds)], ['Thinking time', e.think_seconds != null && (e.think_estimated ? 'about ' : '') + span(e.think_seconds)], ['Code', e.lines && many(e.lines, 'line')], ['Commands and edits', e.tool_calls]].filter(([, v]) => v != null && v !== '' && v !== false).map(([k, v]) => [k, String(v)]);      // a release from before these facts
+  const n = d.prompt_changes?.length, from = day(d.started), to = day(d.finished), same = from && to && from.slice(0, -7) === to.slice(0, -7);
+  return [
+    ['Model', source(e.model, d.model_source)], ['Reasoning setting', e.reasoning ? source(e.reasoning, d.reasoning_source) : UNKNOWN], ['Made', from ? to ? `${from} to ${same ? to.slice(-5) : to}` : from : UNKNOWN], ['Where it was run', d.where ?? UNKNOWN],
+    ['Messages sent', e.messages != null ? String(e.messages) : UNKNOWN], ['Messages until it ran', e.messages_to_start != null ? String(e.messages_to_start) : e.runs === false ? 'no working start was recorded' : UNKNOWN],
+    ['Thinking time', e.think_seconds != null ? `${e.think_estimated ? 'about ' : ''}${span(e.think_seconds)}${d.thinking_source ? `. Source: ${d.thinking_source}` : ''}` : d.thinking_note ?? UNKNOWN], d.thinking_each?.length > 1 && ['Thinking, message by message', each(d.thinking_each)],
+    ['Working time', e.work_seconds != null ? span(e.work_seconds) : UNKNOWN], d.working_each && ['Working, message by message', each(d.working_each)],
+    ['Text it wrote', d.output_tokens ? `${many(d.output_tokens, 'token')}${d.reasoning_tokens ? `, ${d.reasoning_tokens.toLocaleString('en-US')} of them reasoning` : ''}` : UNKNOWN], ['Commands and edits', e.tool_calls != null ? e.tool_calls.toLocaleString('en-US') : UNKNOWN], ['Code', e.lines != null ? `${many(e.lines, 'line')} in ${many(e.files ?? 1, 'file')}` : UNKNOWN],
+    ['The prompt’s wording', (n == null ? d.prompt_note ?? UNKNOWN : n === 0 ? 'word for word the same as the others’' : `${many(n, 'difference')} from the others’${prompt ? ', listed under Prompt' : ''}`) + (prompt ? '' : ' (its text isn’t published)')],
+    ['Changed by hand', d.changed_by_hand ? d.changed_by_hand.length ? d.changed_by_hand.join(' ') : 'nothing' : UNKNOWN], ['Does it start?', e.runs == null ? 'not checked' : `${e.runs ? 'yes' : 'no'}${d.checked ? `, checked ${day(d.checked)}` : ''}`],
+    ['Known problems and notes', [d.run_notes, e.web_note].filter(Boolean).join(' ') || 'none recorded'], ['Transcript', transcript ? 'in its own tab' : 'not published'],
+  ].filter(Boolean);
+}
+// The prompt as a page of text: first how this one's wording differed, then the whole of it. In a prompt.txt with parts divided
+// by lines of ====, the first part is notes, the second is the prompt and the rest are later messages; the notes go last here.
+function promptPage(e, text) {
+  const d = e.details, l = []; if (!d) return text; const q = (s) => `“${s}”`;
+  if (d.prompt_changes?.length) l.push('How this one’s wording differed from the text below:', '', ...d.prompt_changes.map((c) => !c.from ? `  Added: ${q(c.to)}` : !c.to ? `  Left out: ${q(c.from)}` : `  ${q(c.from)} became ${q(c.to)}`)); else l.push(d.prompt_changes ? 'This one got exactly the text below, word for word.' : `How this one’s wording differed: ${d.prompt_note ?? UNKNOWN}`);
+  if (d.prompt_changes && d.prompt_note) l.push('', d.prompt_note); const line = ['', '————————————————————', ''], part = text.split(/^={10,}\s*$/m).map((x) => x.trim()), [notes, main, ...more] = part.length > 1 ? part : [null, text.trim()];
+  return [...l, ...line, 'THE PROMPT', '', main, ...more.flatMap((x) => [...line, x]), ...(notes ? [...line, 'NOTES KEPT WITH THIS PROMPT', '', notes] : [])].join('\n') + '\n';
+}
 function stations(all, compare) {
-  const drafts = local[':transcripts'] ? R(local[':transcripts']) : null, out = {}; let draft = false;
-  const text = (g, what, ext, dir) => { if (g[what]) return g[what]; const f = drafts && path.join(drafts, (g.made?.metadata ?? g.id) + ext); if (!f || !fs.existsSync(f)) return null; draft = true; fs.mkdirSync(D('compare', dir), { recursive: true }); fs.copyFileSync(f, D('compare', dir, g.id + ext)); return `compare/${dir}/${g.id}${ext}`; };
-  const facts = (e) => [['Model', e.model], ['Reasoning', e.reasoning ?? 'not recorded'], ['Made with', e.tool], ['Date', e.date], ['Messages sent', e.messages], ['Messages until it started', e.messages_to_start], ['Work time', e.work_seconds], ['Thinking', e.think_seconds], ['Lines of code', e.lines], ['Commands and edits', e.tool_calls]].filter(([, v]) => v != null && v !== '');
+  const drafts = local[':transcripts'] ? R(local[':transcripts']) : null, out = {}; const draft = (g, ext) => { const f = drafts && path.join(drafts, (g.made?.metadata ?? g.id) + ext); return f && fs.existsSync(f) ? f : null; }, put = (dir, name, text) => { fs.mkdirSync(D('compare', dir), { recursive: true }); fs.writeFileSync(D('compare', dir, name), text); return `compare/${dir}/${name}`; };
   const how = (g) => g.keys ?? (g.controls.length ? [['Plays with', g.controls.map((c) => CONTROL[c] ?? c).join(', ')]] : null);
   for (const g of all) {
-    const e = g.made, p = g.group && compare.prompts.find((x) => x.id === e.prompt); draft = false; const prompt = text(g, 'prompt', '.txt', 'prompts') ?? p?.text, transcript = text(g, 'transcript', '.json', 'transcripts');
+    const e = g.made, p = g.group && compare.prompts.find((x) => x.id === e.prompt); let unreviewed = false, prompt = g.prompt, transcript = g.transcript;
+    if (e && !prompt) { const own = p?.text ? D(p.text) : draft(g, '.txt'); if (own) { unreviewed ||= !p?.text; prompt = put('prompts', g.id + '.txt', promptPage(e, fs.readFileSync(own, 'utf8'))); } }
+    if (!transcript) { const f = draft(g, '.json'); if (f) { unreviewed = true; transcript = put('transcripts', g.id + '.json', fs.readFileSync(f)); } }
+    const one = e?.model && `Made by ${e.model}${e.reasoning ? ` (${e.reasoning})` : ''}${e.tool ? ` in ${e.tool}` : ''}${day(e.date) ? ` on ${day(e.date)}` : ''}.${e.messages != null ? ` ${e.messages === 1 ? 'One message was enough' : `It took ${many(e.messages, 'message')}`}${e.runs === false ? ', but it doesn’t start today' : ''}.` : ''}`;
     out[g.url || !g.group ? g.id : 'entry:' + g.id] = { id: g.id, title: g.title, url: g.url, cover: g.cover, warm: g.files, about: { title: g.title, sub: e?.model, model: e?.model, picture: g.cover, text: g.tagline || null,
-      notes: [...(g.about ?? []), g.note, e?.note, e?.web_note, e?.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`, g.url && g.engine === 'python' && 'It runs in the browser with Pyodide (MPL 2.0) and pygame-ce (LGPL).'].filter(Boolean), facts: e?.model ? facts(e) : null, controls: how(g), prompt, transcript, unreviewed: draft,
+      notes: [one, ...(g.about ?? []), g.note, e?.note, !e?.details && e?.web_note, e?.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`, g.url && g.engine === 'python' && 'It runs in the browser with Pyodide (MPL 2.0) and pygame-ce (LGPL).'].filter(Boolean), facts: e?.model ? madeFacts(e, { prompt, transcript }) : null, controls: how(g) ?? (e?.model ? [['Controls', UNKNOWN]] : null), prompt, transcript, unreviewed,
       links: [g.link && { label: g.link.label, url: g.link.url }, g.group && { label: 'Compare with other models', url: `compare/#entry=${g.id}` }].filter(Boolean) } };
   }
   return out;

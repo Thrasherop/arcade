@@ -11,7 +11,7 @@
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
 .card .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding:0 14px 14px}
 .card .m{color:var(--gold);font-weight:600}.card[data-on=true]{border-color:var(--cyan);box-shadow:0 0 0 2px var(--cyan)}
-dl{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:10px 0 0;font-size:14px}dt{color:var(--dim)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:10px 0 0;font-size:14px}dt{color:var(--dim)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.rk-panel dd{text-align:left}@media(max-width:560px){.rk-panel dl{grid-template-columns:1fr;gap:0}.rk-panel dd{margin-bottom:8px}}
 #versus{position:sticky;bottom:0;margin:24px -20px 0;padding:12px 20px;background:#0e0820f2;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #side{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;padding:14px}
 #side .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}#side .bar{margin:0 0 12px}
@@ -35,7 +35,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:10px 0 0;font
     <label><input type="checkbox" id="playable"> Only ones you can play here</label></div>
   <div class="grid" id="grid"></div>
   <div id="versus" hidden></div>
-  <p class="sub" style="margin-top:28px">Work time is how long the model was replying or running. For agents it includes tests and tool calls. “About” means estimated from logs. A dash means it wasn't recorded.</p>
+  <p class="sub" style="margin-top:28px">Work time is how long the model was replying or running. For agents it includes tests and tool calls. “About” means estimated from logs. A dash means it wasn't recorded. “Everything about it” has the full prompt, how its wording differed, and more.</p>
 </main>
 <div id="side" role="dialog" aria-modal="true" aria-label="Side by side" hidden></div>
 <script src="../kit/kit.js"></script>
@@ -66,7 +66,7 @@ function card(e) {
       e.variant && h('div', { class: 'tags' }, h('span', { class: 'tag' }, e.variant)),
       h('dl', {}, facts(e).slice(e.date ? 0 : 1).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))),
     h('div', { class: 'foot' }, e.play && h('a', { class: 'btn', href: `../${e.play}` }, 'Play'), e.link && h('a', { class: 'btn quiet', href: /^https:/.test(e.link.url) ? e.link.url : `../${e.link.url}` }, e.link.label),
-      h('button', { class: 'quiet', 'aria-pressed': String(on), onclick: () => pick(e.id) }, on ? 'Picked' : 'Compare'), h('button', { class: 'quiet', onclick: () => details(e) }, 'More')));
+      h('button', { class: 'quiet', 'aria-pressed': String(on), onclick: () => pick(e.id) }, on ? 'Picked' : 'Compare'), h('button', { class: 'quiet', onclick: () => details(e) }, 'Everything about it')));
 }
 function pick(id) {
   state.picked = state.picked.includes(id) ? state.picked.filter((x) => x !== id) : [...state.picked, id].slice(-2); draw();
