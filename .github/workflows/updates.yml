@@ -1,0 +1,29 @@
+# Once a day: one small pull request for each game with a new release. Merging it builds the new arcade.
+# Needs "Allow GitHub Actions to create and approve pull requests" (repo Settings, Actions, General).
+name: Look for game updates
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+jobs:
+  updates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node tools/updates.mjs | while read -r from old new; do
+            name="${from##*/}"; branch="update/$name-$new"
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then continue; fi
+            git switch -q -c "$branch" "$GITHUB_SHA"; node tools/updates.mjs --apply "$from" >/dev/null
+            git commit -qam "$name $new"; git push -q origin "$branch"
+            gh pr create --head "$branch" --title "$name $new" --body "Was $old. To go back later, list the older version in games.json."
+          done
