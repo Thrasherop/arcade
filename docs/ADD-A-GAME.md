@@ -14,11 +14,15 @@ Every game lives in its own repo and publishes numbered releases. The arcade lis
 |---|---|
 | `from` | The public package. Its GitHub page must say "Public". |
 | `version` | Exactly this release. |
-| `showpiece` | `true` for the one game that stands alone in the rotunda at the entrance. Without one, the arcade starts with its first row. |
+| `showpiece` | `true` for the one game that gets the entrance to itself. It needs a box of its own that is a table (see [CABINET.md](CABINET.md)); without one it stands in the first row. |
 | `optional` | Skip it with a note if it can't be read. Without this, the build stops, so a registry problem can't quietly remove a game. |
 | `digest`, `manifest` | Only for Orrery, which publishes no version numbers: the exact image, and a folder here with its `arcade.json` and cover. |
 
 **3.** `node tools/build.mjs`, then `node tests/check.mjs http://localhost:8124 my-game`.
+
+## Its box
+
+A release can bring the 3D box the game stands in: `cabinet` in its `arcade.json`, made by whoever made the game. [CABINET.md](CABINET.md) says what it may be and how to check it; the same page is in `game-templates`. The build refuses a box that breaks a rule and says why. For a game whose repo can't have one, put `cabinet.glb` into its folder in `manifests/`, as for Orrery.
 
 ## Updating, and going back
 
