@@ -5,10 +5,11 @@
  *   kit.open(station, rect)  kit.leave()       // a game, over the screen it stands behind
  *   kit.info(about)                            // the information panel
  *   kit.music({ src, from, to, volume })
+ *   root: the element to sit in, if the room isn't the whole page
  *   home: { label: 'Back to the mall', act, always }     one obvious way back; kit.setAway(true) shows it
  */
 (() => {
-  const VERSION = '1.2.0';
+  const VERSION = '1.7.0';
   const h = (tag, attrs = {}, ...kids) => {      // text always goes in as text, never as HTML
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) if (k.startsWith('on')) e[k] = v; else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, v);
@@ -134,7 +135,7 @@
   }
 
   function RoomKit(o) {
-    const canvas = o.canvas, touch = matchMedia('(pointer:coarse)').matches, cursor = new Cursor(canvas, touch), sound = new Sound(), root = h('div', { id: 'roomkit' }); document.body.append(root);
+    const canvas = o.canvas, touch = matchMedia('(pointer:coarse)').matches, cursor = new Cursor(canvas, touch), sound = new Sound(), root = h('div', { id: 'roomkit' }); (o.root ?? document.body).append(root);
     const kit = { version: VERSION, touch, sound, cursor, station: null, onMode() {}, onLeft() {}, onCovered() {}, settings: { speed: store.get('speed', 1) } };
     let layer = null, frame = null, rect = null, running = false, lastPanelFrom = 'free';
     Object.defineProperty(kit, 'mode', { get: () => cursor.mode }); Object.defineProperty(kit, 'running', { get: () => running });
@@ -175,6 +176,14 @@
     kit.info = (a) => { if (!a) return; shut(); const over = running; lastPanelFrom = over ? 'game' : 'free'; if (!over) cursor.release('panel');
       const close = (esc) => { shut(); if (over) frame?.contentWindow.focus(); else { cursor.set('free'); esc === true ? cursor.grabAfterEscape() : cursor.grab(); } }; sheet = h('div', { class: 'rk-shade', onclick: (e) => { if (e.target === sheet) close(); } }, about(a, close)); sheet.close = close; root.append(sheet); sheet.querySelector('.rk-body').focus(); };
 
+    /* an empty panel for a room's own script: const p = kit.panel('Title'); p.fill(node, node); p.close() */
+    kit.panel = (title) => { if (!['look', 'free'].includes(cursor.mode)) return null; shut(); cursor.release('panel'); const body = h('div', { class: 'rk-body' }), mine = h('div', { class: 'rk-shade', onclick: (e) => { if (e.target === mine) close(); } });
+      const close = (esc) => { if (sheet !== mine) return; shut(); cursor.set('free'); esc === true ? cursor.grabAfterEscape() : cursor.grab(); };
+      mine.append(h('section', { class: 'rk-panel rk-pick', role: 'dialog', 'aria-label': title }, h('header', {}, h('h2', {}, title), h('button', { class: 'rk-x', type: 'button', 'aria-label': 'Close', onclick: close }, '×')), body)); sheet = mine; mine.close = close; root.append(mine);
+      return { close, fill(...nodes) { if (sheet !== mine) return; body.replaceChildren(...nodes.flat(9).filter((x) => x)); (body.querySelector('[autofocus]') ?? body.querySelector('input,button,a'))?.focus(); }, get open() { return sheet === mine; } }; };
+    /* something that isn't ours covers the room, such as another program's viewer: gives it the mouse and rests. Returns how to come back. */
+    kit.outside = () => { if (!['look', 'free'].includes(cursor.mode)) return null; shut(); cursor.release('panel'); kit.onCovered(); let gone = false;
+      return () => { if (gone) return; gone = true; kit.onLeft(); cursor.set('free'); cursor.grabAfterEscape(); }; };
     /* a list to choose from: [{ id, title, sub, group }] */
     kit.choose = (title, list, pick) => { if (!['look', 'free'].includes(cursor.mode)) return; shut(); cursor.release('panel');
       const close = (esc) => { shut(); cursor.set('free'); esc === true ? cursor.grabAfterEscape() : cursor.grab(); }, find = h('input', { type: 'search', placeholder: 'Search', 'aria-label': 'Search', class: 'rk-find' }), rows = h('div', { class: 'rk-list' });
@@ -183,6 +192,8 @@
       find.oninput = draw; draw(); find.onkeydown = (e) => { if (e.key === 'Enter') rows.querySelector('button')?.click(); };
       sheet = h('div', { class: 'rk-shade', onclick: (e) => { if (e.target === sheet) close(); } }, h('section', { class: 'rk-panel rk-pick', role: 'dialog', 'aria-label': title }, h('header', {}, h('h2', {}, title), h('button', { class: 'rk-x', type: 'button', 'aria-label': 'Close', onclick: close }, '×')), h('div', { class: 'rk-body' }, list.length > 6 && find, rows))); sheet.close = close; root.append(sheet); (list.length > 6 && !touch ? find : rows.querySelector('button'))?.focus(); };
 
+    // Godot keeps every key that reaches it. The browser's own (reload, address, full screen, tools) never get that far.
+    for (const t of ['keydown', 'keyup']) window.addEventListener(t, (e) => { if ((e.target === canvas || e.target?.classList?.contains('ime')) && (e.ctrlKey || e.metaKey || e.altKey || /^F(?!8$)[0-9]+$/.test(e.code))) e.stopImmediatePropagation(); }, { capture: true });
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && !e.repeat) {
         if (cursor.has()) { cursor.lostAt = performance.now(); cursor.late = false; cursor.release('free'); kit.menu(); e.preventDefault(); return; }       // some browsers pass Esc on instead of releasing

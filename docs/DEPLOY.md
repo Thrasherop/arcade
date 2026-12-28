@@ -1,6 +1,6 @@
 # Putting it on the server
 
-1. **GitHub:** create the repo `arcade` (default branch `main`).
+1. **GitHub:** create the repo `arcade` (default branch `main`). Publish the games first: see "The order" below.
 2. Push this repo, including `.github/workflows/build-and-push.yml`. A token needs the `workflow` right for that file.
 3. **GitHub:** the workflow builds and pushes `ghcr.io/thrasherop/arcade`. The first run is the slow one.
 4. In the package's settings, make `arcade` public, or the server can't pull it.
@@ -18,12 +18,17 @@ The mall's image carries this whole site under `/arcade/`. So with the mall onli
 
 To run the arcade by itself instead, follow all the steps, and set `"url": null` in `site.json` if there is no mall.
 
-## The games
+## The order
 
-Each comes from its own repo's published release. Comet Catch and the AI-built platformers aren't published yet, so the first image would have only Orrery. For each of them:
+Each repo takes the finished work of the ones before it, so publish them in this order and wait for each workflow to finish:
 
-1. Make sure the repo is on GitHub with its workflow at `.github/workflows/release.yml`. In the platformers' repo it waits in `docs/release-workflow.yml`.
-2. Push the tag `v1.0.0`. The workflow builds it and publishes the package.
-3. Make the package public, then remove `"optional": true` from its line in `games.json`.
+1. **The AI-built platformers, 1.1.0** (`ai_platformers_comparison--arcade`): merge, then push the tag `v1.1.0`. The arcade needs exactly this release: 1.0.0 has no transcripts and only the short list of facts.
+2. **Comet Catch, 1.0.0** (`comet-catch`): push the repo with `.github/workflows/release.yml`, then the tag `v1.0.0`.
+3. **The arcade** (this repo): its image takes in the games above.
+4. **The mall:** its image takes in the arcade's.
+
+After each step, set the new package to public in its settings; the next step can't read it otherwise. A game that can't be read is skipped with a note, because `games.json` marks it `"optional": true`. Once both are public, remove that, so that a registry problem can't quietly drop a game. Something changed later? Run the steps after it again.
+
+`roomkit`, `worlds` and `game-templates` are needed by none of these builds: the room kit is copied into each repo that uses it. `worlds` has an image of its own (see its docs/DEPLOY.md).
 
 For the daily update check: repo Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests".
