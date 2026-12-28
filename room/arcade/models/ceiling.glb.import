@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b73w6hip5y1vc"
-path="res://.godot/imported/arcade_bay.glb-f79cc822f237a81276d31690c12ac95c.scn"
+uid="uid://mm5fw18qjyiq"
+path="res://.godot/imported/ceiling.glb-7a45588a1160b58e64ff31a302b2e716.scn"
 
 [deps]
 
-source_file="res://arcade/models/arcade_bay.glb"
-dest_files=["res://.godot/imported/arcade_bay.glb-f79cc822f237a81276d31690c12ac95c.scn"]
+source_file="res://arcade/models/ceiling.glb"
+dest_files=["res://.godot/imported/ceiling.glb-7a45588a1160b58e64ff31a302b2e716.scn"]
 
 [params]
 

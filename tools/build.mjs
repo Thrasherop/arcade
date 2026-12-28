@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:ur
 import { resolveImage, extractImage } from './registry.mjs';
 import { zipDir } from './zip.mjs';
 import { readCabinet, cabinetInfo } from './cabinet.mjs';
+import { placeGames } from './layout.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist'), CACHE = path.join(ROOT, '.cache');
@@ -232,7 +233,10 @@ function stations(all, compare) {
 const site = { ...json(R('site.json')), ...(!process.argv.includes('--no-local') && fs.existsSync(R('site.local.json')) ? json(R('site.local.json')) : {}) };
 if (site.door?.url && !(site.door.url.startsWith("https://") || site.door.url.startsWith("http://localhost"))) problems.push("site.json: the address of the door must start with https://");
 const cmp = compareData(all, prompts);
-fs.writeFileSync(D('catalog.json'), JSON.stringify({ ...site, room: fs.existsSync(D('room/index.html')), games, compare: cmp }));
+// Which game stands where. The comparisons keep their own order, oldest first.
+const spots = placeGames(json(R('layout.json')), [...games.filter((g) => !g.group).map((g) => ({ id: g.id, for: g.showpiece && g.cabinet?.kind === 'table' ? 'showpiece' : 'games', title: g.title })), ...(cmp?.entries ?? []).map((e) => ({ id: `entry:${e.id}`, for: e.prompt, title: e.title }))], Object.fromEntries((cmp?.prompts ?? []).map((p) => [p.id, p.title])));
+problems.push(...spots.problems.map((p) => `layout.json: ${p}`)); notes.push(...spots.notes.map((n) => `layout.json: ${n}`));
+fs.writeFileSync(D('catalog.json'), JSON.stringify({ ...site, room: fs.existsSync(D('room/index.html')), games, compare: cmp, layout: spots.data }));
 fs.writeFileSync(D('stations.json'), JSON.stringify(stations(all, cmp)));
 if (!FAST) for (const f of walk(DIST)) if (PACK.test(f)) compress(f);
 stampTimes(walk(DIST));

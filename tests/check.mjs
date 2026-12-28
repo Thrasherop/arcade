@@ -54,6 +54,20 @@ if (cmp.length) {
   } catch (e) { say(false, 'room: the record at a console', e.message.split('\n')[0]); }
   await p.close();
 }
+// The building: every machine has its place, the escalators work both ways, and every place can be reached and used.
+if (cat.room) {
+  const p = await b.newPage(), L = cat.layout, ask = (...a) => p.evaluate((a) => room.ask(...a), a), title = Object.fromEntries([...cat.games.map((g) => [g.id, g.title]), ...(cat.compare?.entries ?? []).map((e) => ['entry:' + e.id, e.title])]);
+  try {
+    await p.goto(base + '/room/'); await p.waitForFunction(() => window.room?.started, { timeout: 60000 }); await sleep(3000); await p.mouse.click(640, 360); await sleep(700);
+    const want = [...cat.games.filter((g) => !g.group).map((g) => g.id), ...(cat.compare?.entries ?? []).map((e) => 'entry:' + e.id)], have = L.places.map((x) => x.id).filter(Boolean); say(want.length === have.length && want.every((x) => have.includes(x)), `all ${want.length} games have a place`, want.filter((x) => !have.includes(x)).join(', '));
+    const off = []; for (const q of L.places.filter((x) => x.id)) { const t = q.turn * Math.PI / 180, far = q.table ? 2 : 1.7, x = q.at[0] + Math.sin(t) * far, z = q.at[1] + Math.cos(t) * far, y = q.floor === 2 ? 4.65 : 0.05; await ask(x, y, z, t, -0.12); await sleep(350); const s = await ask(); if (s.target !== title[q.id] || Math.hypot(s.x - x, s.z - z) > 0.15 || Math.abs(s.y - y) > 0.2) off.push(`${title[q.id]} (${s.target}, ${s.x.toFixed(1)} ${s.y.toFixed(1)} ${s.z.toFixed(1)})`); } say(!off.length, 'you can stand before every one of them, and it is the one you see', off.join('; '));
+    const ride = async (x, z, yaw, y0) => { await ask(x, y0, z, yaw); await sleep(300); await p.keyboard.down('KeyW'); await sleep(900); await p.keyboard.up('KeyW'); let s; for (let i = 0; i < 40; i++) { await sleep(500); s = await ask(); if (y0 < 2 ? s.y > 4.5 : s.y < 0.2) break; } await p.keyboard.down('KeyW'); await sleep(900); await p.keyboard.up('KeyW'); return ask(); };
+    const u = await ride(L.ride.x + 0.75, L.ride.z + 1, 0, 0.05); say(u.y > 4.5 && u.z < L.ride.z - 11.4, 'the escalator goes up by itself', `to ${u.y.toFixed(1)} m`); const w = await ride(L.ride.x - 0.75, L.ride.z - 12.4, Math.PI, 4.65); say(w.y < 0.3 && w.z > L.ride.z, 'and the other one down', `to ${w.y.toFixed(1)} m`);
+    const o = L.openings.at(-1); await ask((o.x[0] + o.x[1]) / 2, 4.65, o.z[1] + 1, 0); await sleep(200); await p.keyboard.down('KeyW'); await p.keyboard.down('Space'); await sleep(1600); await p.keyboard.up('KeyW'); await p.keyboard.up('Space'); await sleep(900); const f = await ask(); say(f.y > 4.3, 'the railing keeps you upstairs', `${f.y.toFixed(1)} m`);
+  } catch (e) { say(false, 'the building', e.message.split('\n')[0]); }
+  await p.close();
+}
+
 // Games that bring their own box: it arrives, you can walk up to it, use it and get away again; the standard one stands in if it doesn't come.
 const own = [...cat.games, ...(cat.compare?.entries ?? []).filter((e) => !cat.games.some((g) => g.id === e.id)).map((e) => ({ ...e, id: 'entry:' + e.id }))].filter((g) => g.cabinet);
 if (cat.room && own.length) {

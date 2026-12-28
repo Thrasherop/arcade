@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dumy1w8hdjbp7"
-path="res://.godot/imported/arcade_arch.glb-7924484835a5f9dd22e51110949048e2.scn"
+uid="uid://crexo5oo02uls"
+path="res://.godot/imported/rail_post.glb-d61f6e17444225a69aa6a16d5b3b38c2.scn"
 
 [deps]
 
-source_file="res://arcade/models/arcade_arch.glb"
-dest_files=["res://.godot/imported/arcade_arch.glb-7924484835a5f9dd22e51110949048e2.scn"]
+source_file="res://arcade/models/rail_post.glb"
+dest_files=["res://.godot/imported/rail_post.glb-d61f6e17444225a69aa6a16d5b3b38c2.scn"]
 
 [params]
 

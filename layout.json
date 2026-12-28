@@ -1,0 +1,21 @@
+{
+  "about": "Where things stand in the arcade, in metres: x runs across (0 is the middle), z runs away from the entrances (0 is the ground floor's front). 'for' says which games a stand takes: 'showpiece', 'games' (single games), a comparison's prompt, or '*' for whatever is left. See docs/LAYOUT.md.",
+  "half": 7.4, "deep": 24,
+  "doors": [ { "floor": 1, "x": -4 }, { "floor": 1, "x": 4 }, { "floor": 2, "x": -4 }, { "floor": 2, "x": 4 } ],
+  "ride": { "x": 5.55, "z": -8.6 },
+  "openings": [ { "x": [3.7, 7.4], "z": [-20, -8] }, { "x": [-3.7, 3.7], "z": [-8, -4] } ],
+  "stands": [
+    { "form": "table", "floor": 1, "at": [0, -6], "for": ["showpiece"] },
+    { "form": "pillar", "floor": 1, "at": [-2.2, -13.2], "places": 4, "for": ["games"], "open": 1 },
+    { "form": "wall", "floor": 1, "at": [-1.8, -24], "turn": 0, "places": 5, "for": ["ai-platformers.prompt-2"], "sign": true },
+    { "form": "island", "floor": 2, "at": [-1.6, -11.2], "turn": 0, "places": 8, "for": ["ai-platformers.prompt-1"], "sign": true },
+    { "form": "island", "floor": 2, "at": [-1.6, -16.9], "turn": 0, "places": 6, "for": ["ai-platformers.prompt-1"], "sign": true },
+    { "form": "wall", "floor": 2, "at": [-1.6, -24], "turn": 0, "places": 4, "for": ["ai-platformers.prompt-0"], "sign": true },
+    { "form": "wall", "floor": 1, "at": [-7.4, -17.4], "turn": 90, "places": 2, "for": ["*"] },
+    { "form": "wall", "floor": 2, "at": [-7.4, -5.6], "turn": 90, "places": 2, "for": ["*"] }
+  ],
+  "props": [
+    { "model": "counter", "floor": 1, "at": [-6.64, -9.4], "turn": 90, "size": [3.4, 2.6, 1.2], "sign": "PRIZES" },
+    { "model": "claw", "floor": 1, "at": [6.79, -4.3], "turn": -90, "size": [0.9, 2.1, 0.9], "sign": "CLAW" }
+  ]
+}
