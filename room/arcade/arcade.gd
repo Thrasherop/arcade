@@ -228,9 +228,10 @@ func _shell() -> void:
 	for o: Dictionary in plan.openings:
 		var x0: float = o.x[0]; var x1: float = o.x[1]; var z0: float = o.z[0]; var z1: float = o.z[1]
 		for e: Array in [[Vector2(x0, z0), Vector2(x1, z0), Vector2(0, 1)], [Vector2(x0, z1), Vector2(x1, z1), Vector2(0, -1)], [Vector2(x0, z0), Vector2(x0, z1), Vector2(1, 0)], [Vector2(x1, z0), Vector2(x1, z1), Vector2(-1, 0)]]:
-			var a: Vector2 = e[0]; var b: Vector2 = e[1]; var n: Vector2 = e[2]; var mid := (a + b) * 0.5; if absf(mid.x) > half - 0.05: continue      # along the wall
+			var a: Vector2 = e[0]; var b: Vector2 = e[1]; var n: Vector2 = e[2]; var mid := (a + b) * 0.5; 
+			if absf(mid.x) > half - 0.05: add_child(Build.box(Vector3(mid.x + n.x * 0.05, (LOW + UP) * 0.5, mid.y), Vector3(0.1, UP - LOW + 0.02, absf(b.y - a.y)), "main", DARK)); continue      # along the wall: a band between the two floors
 			var size := Vector3(absf(b.x - a.x), 0.0, absf(b.y - a.y)); var p := mid + n * 0.03
-			add_child(Build.box(Vector3(p.x, UP - 0.2, p.y), size + Vector3(0.06 * absf(n.x), 0.44, 0.06 * absf(n.y)), "main", DARK)); p = mid + n * 0.07; add_child(Build.box(Vector3(p.x, UP - 0.2, p.y), size + Vector3(0.02 * absf(n.x), 0.05, 0.02 * absf(n.y)), "glow_a", DARK))
+			add_child(Build.box(Vector3(p.x, UP - 0.212, p.y), size + Vector3(0.06 * absf(n.x), 0.42, 0.06 * absf(n.y)), "main", DARK)); p = mid + n * 0.07; add_child(Build.box(Vector3(p.x, UP - 0.2, p.y), size + Vector3(0.02 * absf(n.x), 0.05, 0.02 * absf(n.y)), "glow_a", DARK))
 			_rails(a, b, mid)
 	# ceilings, in tiles where a whole one fits
 	var cols := roundi(wide / 3.7); var rows := roundi(deep / 4.0); var w := wide / cols; var d := deep / rows; var under := Build.mat("dark", DARK)
@@ -269,11 +270,11 @@ func _front(level: int, z: float, high: float) -> void:
 	var y := UP if level == 2 else 0.0; var way: Vector2 = WAYS[level]; var x := -half; var t := 0.12; var walls: Array = []; var open: bool = data.get("open_front", false)
 	for d: Dictionary in plan.doors:
 		if int(d.floor) != level: continue
-		walls.append([x, d.x - way.x * 0.5, 0.0]); walls.append([d.x - way.x * 0.5, d.x + way.x * 0.5, way.y]); x = d.x + way.x * 0.5
+		var wide_: float = way.x * 0.5 - 0.002; walls.append([x, d.x - wide_, 0.0]); walls.append([d.x - wide_, d.x + wide_, way.y - 0.002]); x = d.x + wide_      # 2 mm narrower than the way there, and 5 mm into it, so no slit can show between the two
 		if not open: _door(Vector3(d.x, y, z - t), way, level)
 	walls.append([x, half, 0.0])
 	for w: Array in walls:
-		var c: float = (w[0] + w[1]) * 0.5; var long: float = w[1] - w[0]; var low: float = w[2]; add_child(Build.box(Vector3(c, y + (low + high) * 0.5, z - t * 0.5), Vector3(long, high - low, t), "plum", DARK)); Build.solid(self, Vector3(c, y + (low + high) * 0.5, z - t * 0.5), Vector3(long, high - low, t + 0.1))
+		var c: float = (w[0] + w[1]) * 0.5; var long: float = w[1] - w[0]; var low: float = w[2]; add_child(Build.box(Vector3(c, y + (low + high) * 0.5, z - t * 0.5 + 0.0025), Vector3(long, high - low, t + 0.005), "plum", DARK)); Build.solid(self, Vector3(c, y + (low + high) * 0.5, z - t * 0.5), Vector3(long, high - low, t + 0.1))
 		if low < 2.7: for g: Array in [[2.745, "glow_b"], [2.885, "glow_a"]]: add_child(Build.box(Vector3(c, y + g[0], z - t - 0.01), Vector3(long, 0.05, 0.02), g[1], DARK))
 	var l := Build.label("THE ARCADE", neon, 3.0 if level == 1 else 4.4, 0.5, Color.html("ff7fdc"), 1.2); l.position = Vector3(0, y + (2.2 if level == 1 else 1.9), z - t - 0.03); l.rotation.y = PI; add_child(l)
 
@@ -290,7 +291,7 @@ func _people_and_light() -> void:
 	var big := Build.label("MODEL VS MODEL", neon, 6.0, 0.42, Color.html("ff9be8"), 1.2); big.position = Vector3(half - 0.19, UP + 1.75, -22.0); big.rotation.y = -PI / 2; big.pixel_size *= 0.55; add_child(big)
 
 func watch(p: Vector3, is_here: bool) -> void:
-	var near := p.z < 14.0 and p.z > -deep - 4.0 and absf(p.x) < half + 8.0; visible = near      # nothing is drawn while you are elsewhere
+	var near := p.z < 18.5 and p.z > -deep - 4.0 and absf(p.x) < half + 8.0; visible = near      # nothing is drawn while you are elsewhere
 	if near and not boxes.is_empty() and host.js: _fetch_boxes(p)
 	if near and not covers.is_empty() and host.js: _fetch_covers()
 	if near and not table.is_empty() and not host.busy: _turn_table(p)
