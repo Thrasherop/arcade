@@ -5,6 +5,6 @@
 
     { "from": "ghcr.io/thrasherop/comet-catch", "version": "1.0.0", "optional": true },
 
-    { "from": "ghcr.io/thrasherop/ai_platformers_comparison--arcade", "version": "1.1.0", "optional": true }
+    { "from": "ghcr.io/thrasherop/ai_platformers_comparison--arcade", "version": "1.2.0", "optional": true }
   ]
 }
