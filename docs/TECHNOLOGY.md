@@ -56,19 +56,27 @@ Phones get the plain menu. In a phone-sized test the menu and compare page fit, 
 
 ## The Python games
 
-They were written for the desktop, but they **do run in the browser**, with their files unchanged. Pyodide runs Python in the page, and two small stand-ins written here (`runtimes/python`) turn their OpenGL and moderngl calls into WebGL. High scores and settings are kept.
+They were written for the desktop, but they **do run in the browser**, with their files unchanged. Pyodide runs Python in the page, and small stand-ins written here (`runtimes/python`) turn their OpenGL and moderngl calls into WebGL and answer for the GLFW and pyglet window libraries. High scores and settings are kept.
 
 | Game | In the browser |
 |---|---|
 | SKYBOUND, SKYHOP, SKYHOP v2, Skybound (Opus 5.6) and its v2, Astra Sky Runner | Plays at about 60 fps |
 | SKYBOUND v2 | Plays, 37 to 54 fps |
 | Claude Sonnet 4, Claude (May 2025) | Plays |
+| GPT-5 (pyglet) | Plays at about 60 fps. It is the copy with two changed lines, because the original doesn't start on Python 3.11 or newer. |
+| gpt-oss-20b from LM Studio (GLFW) | Plays at about 60 fps |
 | Claude 4, o3 | Runs, but nearly empty, as on the desktop. No Play button. |
-| GPT-5 (pyglet), gpt-oss-20b (GLFW) | Not done. Each needs another small stand-in. |
+| gpt-oss-20b from Ollama (GLFW) | Can't be played, here or on the desktop: its camera never follows the player and every platform is drawn in the same spot, so walking changes nothing you see. In a trial it ran at 60 fps with the same picture. No Play button, and what it alone needs was left out. |
 | ChatGPT (July 2025) | Not done. It draws with tkinter, which has no browser version. Would need video or a rewrite. |
 | o4-mini and the unfinished Claude one | Never ran anywhere |
 
 "Plays" means it opened, started a level and responded to keys; I didn't play them through.
+
+**GPT-5's and gpt-oss-20b's games** were added on December 29, 2026. They were compared with hidden desktop windows showing the same level, then played by a test bot with real key presses in headless Chrome, on the graphics card (not software rendering): 7 and 4 minutes, 58 to 60 fps, no errors, no growing memory. It finished levels in both. Three things differ from the desktop:
+
+- **Esc.** The browser keeps the Esc that frees the mouse, so the stand-in passes it on and the game pauses. On the desktop, GPT-5's game closes when you press Esc, because it never tells pyglet that it handled the key. Here it shows its own pause screen, since Esc must not end an arcade game.
+- **Gaps don't count.** If the page gets no frames for a while (another tab), game time stands still. Otherwise gpt-oss-20b's player falls through the floor.
+- **Arial** is Liberation Sans, which has the same letter widths.
 
 **The catch:** they need a browser feature called JSPI. Chrome and Edge have it. Firefox has announced it; Safari's status is unclear. Other browsers get a message saying so.
 
