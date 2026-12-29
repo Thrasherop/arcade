@@ -53,7 +53,7 @@ func build(h: Node3D, d: Dictionary) -> void:
 		var c := _node(p); var g: Dictionary = known.get(str(p.id), {}) if p.id else {}
 		if p.get("table", false) and _own_box(g) and g.cabinet.kind == "table": _table(c, g)
 		else: _cabinet(c, g)
-	for p: Dictionary in plan.spines: _part("spine", p)
+	for p: Dictionary in plan.spines: Build.solid(_part("spine", p), Vector3(0, 1.31, 0), Vector3(STEP, 2.62, 0.5))      # the machines before it stop one too, but a place can be empty
 	for p: Dictionary in plan.ends: var e := _part("spine_end", p); Build.solid(e, Vector3(0.15, 1.3, 0), Vector3(0.3, 2.6, 1.3))
 	for p: Dictionary in plan.pillars: Build.solid(_part("pillar", p), Vector3(0, 2.1, 0), Vector3(1.3, 4.2, 1.3))
 	for p: Dictionary in plan.props: _prop(p)
@@ -72,7 +72,7 @@ func _prop(p: Dictionary) -> void:
 	var c := _part(str(p.model), p); var mid := Vector3(p.middle[0], 0, p.middle[1]) if p.get("middle") else Vector3.ZERO; Build.solid(c, mid + Vector3(0, p.size[1] * 0.5, 0), Vector3(p.size[0], p.size[1], p.size[2])); Build.shade(c, mid, Vector2(p.size[0], p.size[2]), 0.6)
 	if p.model in ["soda", "hoops", "claw"]: var fun := Fun.new(); c.add_child(fun); fun.setup(host, str(p.model), c.get_child(0))
 	if p.model == "stool": host.add_seat(c, [Vector3(0, 0.7, 0)], {"title": "Stool"})
-	if p.model == "booth_bench": host.add_seat(c, [Vector3(-0.4, 0.46, -0.05), Vector3(0.4, 0.46, -0.05)])
+	if p.model == "booth_bench": Build.solid(c, Vector3(0, 0.76, -0.2), Vector3(1.6, 0.58, 0.24)); host.add_seat(c, [Vector3(-0.4, 0.46, -0.05), Vector3(0.4, 0.46, -0.05)])
 	var at := c.find_child("sign", true, false) as Node3D
 	if at and p.get("sign"): var l := Build.label(str(p.sign), neon, p.size[0] * 0.62, 0.24 if p.size[0] > 1.5 else 0.12, Color.html("ffd27a"), 1.2); l.position = at.position + Vector3(0, 0, 0.012); c.add_child(l)
 
