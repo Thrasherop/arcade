@@ -13,11 +13,14 @@ A website of browser games: a 3D arcade room to walk around in, a plain menu for
 Needs Node 20 or newer, `tar`, Caddy, and Godot 4.7.2 with web export templates (only when the room changes).
 
 ```sh
+npm ci                                          # the room kit, and the browser for the checks
 GODOT=/path/to/godot sh tools/build-room.sh     # exports the 3D room
 node tools/build.mjs                            # collects everything into dist/
 ARCADE_BIND=127.0.0.1 ARCADE_PORT=8124 ARCADE_ROOT=dist caddy run --config Caddyfile
-npm install && node tests/check.mjs             # opens every game in a headless browser
+node tests/check.mjs                            # opens every game in a headless browser
 ```
+
+The room kit (cursor, menu, walking) comes from [its own repo](https://github.com/Thrasherop/roomkit), at the exact commit in `package-lock.json`. `npm run kit -- ../roomkit` builds with a folder beside this one instead, for trying changes; `npm run kit -- released` goes back.
 
 `games.local.json` (not committed) maps a game's package to a folder, to try it before it's published.
 

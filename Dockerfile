@@ -1,6 +1,12 @@
 # syntax=docker/dockerfile:1
 # 1. Export the 3D room.  2. Collect every game into one site.  3. Serve it with Caddy.
 
+# The room kit, exactly the release and commit in package-lock.json. It lands in site/kit and room/kit.
+FROM node:22-bookworm-slim AS kit
+WORKDIR /src
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
 FROM node:22-bookworm-slim AS room
 ARG GODOT_VERSION=4.7.2
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip && rm -rf /var/lib/apt/lists/*
@@ -15,6 +21,7 @@ RUN set -eux; base="https://github.com/godotengine/godot/releases/download/${GOD
     echo "d3ee2f08cef0cf3cf6678a6355a92a8db48ccdd35cbd2e8bfd5f0e8a0b4032a0  $t/web_nothreads_release.zip" | sha256sum -c -
 WORKDIR /src
 COPY room ./room
+COPY --from=kit /src/room/kit ./room/kit
 COPY tools/build-room.sh ./tools/
 RUN sh tools/build-room.sh
 
@@ -22,6 +29,8 @@ FROM node:22-bookworm-slim AS site
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY . .
+COPY --from=kit /src/site/kit ./site/kit
+COPY --from=kit /src/room/kit ./room/kit
 COPY --from=room /src/room/build ./room/build
 RUN node tools/build.mjs --no-local
 
