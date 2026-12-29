@@ -6,6 +6,7 @@ extends Node3D
 
 const Build := preload("res://kit/build.gd")
 const Ride := preload("res://kit/ride.gd")
+const Fun := preload("res://arcade/fun.gd")
 const UP := 4.6                      # the upper floor
 const LOW := 4.2                     # the ground floor's ceiling
 const TOP := 3.6                     # and the upper floor's, above it
@@ -69,6 +70,8 @@ func _part(n: String, p: Dictionary, tint := DARK) -> Node3D: var c := _node(p);
 
 func _prop(p: Dictionary) -> void:
 	var c := _part(str(p.model), p); var mid := Vector3(p.middle[0], 0, p.middle[1]) if p.get("middle") else Vector3.ZERO; Build.solid(c, mid + Vector3(0, p.size[1] * 0.5, 0), Vector3(p.size[0], p.size[1], p.size[2])); Build.shade(c, mid, Vector2(p.size[0], p.size[2]), 0.6)
+	if p.model in ["soda", "hoops", "claw"]: var fun := Fun.new(); c.add_child(fun); fun.setup(host, str(p.model), c.get_child(0))
+	if p.model == "booth_bench": host.add_seat(c, [Vector3(-0.4, 0.46, -0.05), Vector3(0.4, 0.46, -0.05)])
 	var at := c.find_child("sign", true, false) as Node3D
 	if at and p.get("sign"): var l := Build.label(str(p.sign), neon, p.size[0] * 0.62, 0.24 if p.size[0] > 1.5 else 0.12, Color.html("ffd27a"), 1.2); l.position = at.position + Vector3(0, 0, 0.012); c.add_child(l)
 
