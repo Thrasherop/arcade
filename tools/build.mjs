@@ -197,8 +197,8 @@ const many = (n, one, more = one + 's') => `${n.toLocaleString('en-US')} ${n ===
 function madeFacts(e, { prompt, transcript }) {
   const d = e.details; if (!d) return [['Model', e.model], ['Reasoning', e.reasoning ?? UNKNOWN], ['Made with', e.tool], ['Date', day(e.date)], ['Messages sent', e.messages], ['Messages until it ran', e.messages_to_start], ['Working time', e.work_seconds != null && span(e.work_seconds)], ['Thinking time', e.think_seconds != null && (e.think_estimated ? 'about ' : '') + span(e.think_seconds)], ['Code', e.lines && many(e.lines, 'line')], ['Commands and edits', e.tool_calls]].filter(([, v]) => v != null && v !== '' && v !== false).map(([k, v]) => [k, String(v)]);      // a release from before these facts
   const n = d.prompt_changes?.length, from = day(d.started), to = day(d.finished), same = from && to && from.slice(0, -7) === to.slice(0, -7);
-  return [
-    ['Model', source(e.model, d.model_source)], ['Reasoning setting', e.reasoning ? source(e.reasoning, d.reasoning_source) : UNKNOWN], ['Made', from ? to ? `${from} to ${same ? to.slice(-5) : to}` : from : UNKNOWN], ['Where it was run', d.where ?? UNKNOWN],
+  const all = [
+    ['Model', source(e.model, d.model_source)], ['Reasoning setting', e.reasoning ? source(e.reasoning, d.reasoning_source) : UNKNOWN], ['Made', from ? to && to !== from ? `${from} to ${same ? to.slice(-5) : to}` : from : UNKNOWN], d.rounds_note && ['Rounds', d.rounds_note], ...(d.versions ?? []).map((v) => [v.name, v.text]), ['Where it was run', d.where ?? UNKNOWN],
     ['Messages sent', e.messages != null ? String(e.messages) : UNKNOWN], ['Messages until it ran', e.messages_to_start != null ? String(e.messages_to_start) : e.runs === false ? 'no working start was recorded' : UNKNOWN],
     ['Thinking time', e.think_seconds != null ? `${e.think_estimated ? 'about ' : ''}${span(e.think_seconds)}${d.thinking_source ? `. Source: ${d.thinking_source}` : ''}` : d.thinking_note ?? UNKNOWN], d.thinking_each?.length > 1 && ['Thinking, message by message', each(d.thinking_each)],
     ['Working time', e.work_seconds != null ? span(e.work_seconds) : UNKNOWN], d.working_each && ['Working, message by message', each(d.working_each)],
@@ -207,6 +207,8 @@ function madeFacts(e, { prompt, transcript }) {
     ['Changed by hand', d.changed_by_hand ? d.changed_by_hand.length ? d.changed_by_hand.join(' ') : 'nothing' : UNKNOWN], ['Does it start?', e.runs == null ? 'not checked' : `${e.runs ? 'yes' : 'no'}${d.checked ? `, checked ${day(d.checked)}` : ''}`],
     ['Known problems and notes', [d.run_notes, e.web_note].filter(Boolean).join(' ') || 'none recorded'], ['Transcript', transcript ? 'in its own tab' : 'not published'],
   ].filter(Boolean);
+  // Where a comparison says so, what wasn't recorded isn't mentioned.
+  return e.brief ? all.filter(([k, v]) => v !== UNKNOWN && !(k === 'Transcript' && !transcript) && v !== 'none recorded') : all;
 }
 // Who made the box it stands in.
 const boxFacts = (c) => c?.designed_by ? [['The box it stands in', `designed by ${c.designed_by}${c.modelled_by ? `, modelled by ${c.modelled_by}` : ''}`]] : [];
@@ -227,7 +229,7 @@ function stations(all, compare) {
     if (!transcript) { const f = draft(g, '.json'); if (f) { unreviewed = true; transcript = put('transcripts', g.id + '.json', fs.readFileSync(f)); } }
     const one = e?.model && `Made by ${e.model}${e.reasoning ? ` (${e.reasoning})` : ''}${e.tool ? ` in ${e.tool}` : ''}${day(e.date) ? ` on ${day(e.date)}` : ''}.${e.messages != null ? ` ${e.messages === 1 ? 'One message was enough' : `It took ${many(e.messages, 'message')}`}${e.runs === false ? ', but it doesn’t start today' : ''}.` : ''}`;
     out[g.url || !g.group ? g.id : 'entry:' + g.id] = { id: g.id, title: g.title, url: g.url, cover: g.cover, warm: g.files, about: { title: g.title, sub: e?.model, model: e?.model, picture: g.cover, text: g.tagline || null,
-      notes: [one, ...(g.about ?? []), g.note, e?.note, !e?.details && e?.web_note, e?.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`, g.url && g.engine === 'python' && 'It runs in the browser with Pyodide (MPL 2.0) and pygame-ce (LGPL).'].filter(Boolean), facts: [...(e?.model ? madeFacts(e, { prompt, transcript }) : []), ...boxFacts(g.cabinet)], controls: how(g) ?? (e?.model ? [['Controls', UNKNOWN]] : null), prompt, transcript, unreviewed,
+      notes: [one, ...(g.about ?? []), g.note, e?.note, !e?.details && e?.web_note, e?.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`, g.url && g.engine === 'python' && 'It runs in the browser with Pyodide (MPL 2.0) and pygame-ce (LGPL).'].filter(Boolean), facts: [...(e?.model ? madeFacts(e, { prompt, transcript }) : []), ...boxFacts(g.cabinet)], controls: how(g) ?? (e?.model ? [['Controls', UNKNOWN]] : null), prompt, transcript, unreviewed, ...(e?.brief ? { brief: true } : {}),
       links: [g.link && { label: g.link.label, url: g.link.url }, g.group && { label: 'Compare with other models', url: `compare/#entry=${g.id}` }].filter(Boolean) } };
   }
   return out;
