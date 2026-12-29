@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Assembles the finished site into dist/. Needs Node 20+ and tar; nothing to install.
+// Assembles the finished site into dist/. Needs Node 20+ and tar, and the room kit (npm ci).
 //   node tools/build.mjs            everything, compressed (what the image uses)
 //   node tools/build.mjs --fast     skip compression, for quick local changes
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
-import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { execFileSync } from 'node:child_process';
 import { resolveImage, extractImage } from './registry.mjs';
 import { zipDir } from './zip.mjs';
 import { readCabinet, cabinetInfo } from './cabinet.mjs';
@@ -164,6 +164,8 @@ function stampTimes(files) {
 }
 
 const t0 = Date.now();
+const place = R('node_modules/roomkit/roomkit.mjs'); if (fs.existsSync(place)) execFileSync(process.execPath, [place], { cwd: ROOT, stdio: 'inherit' });      // the room kit from package-lock.json, or the folder it was pointed at
+if (!fs.existsSync(R('site/kit/VERSION'))) { console.error("The room kit isn't here yet: run npm ci"); process.exit(1); }
 fs.rmSync(DIST, { recursive: true, force: true }); fs.mkdirSync(DIST, { recursive: true });
 fs.cpSync(R('site'), DIST, { recursive: true });
 const local = fs.existsSync(R('games.local.json')) && !process.argv.includes('--no-local') ? json(R('games.local.json')) : {};
@@ -175,7 +177,7 @@ for (const r of json(R('games.json')).games) {
 const games = all.filter((g) => !g.group || g.url);      // what stands in the room as something to play or get
 if (games.filter((g) => g.showpiece).length > 1) problems.push('games.json: only one game can be the showpiece');
 const room = R('room/build'), kit = fs.readFileSync(R('site/kit/VERSION'), 'utf8').trim();
-if (fs.readFileSync(R('room/kit/VERSION'), 'utf8').trim() !== kit) problems.push('site/kit and room/kit are different versions: run sync.mjs in the room kit');
+if (fs.readFileSync(R('room/kit/VERSION'), 'utf8').trim() !== kit) problems.push('site/kit and room/kit are different versions: run npm ci');
 if (fs.existsSync(path.join(room, 'index.html'))) {
   fs.cpSync(room, D('room'), { recursive: true, filter: (f) => !f.endsWith('.import') });
   // The room sits one level down, so give the engine sharing step the same depth as a game by moving it to play-level paths.

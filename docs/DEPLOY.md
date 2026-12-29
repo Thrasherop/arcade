@@ -28,6 +28,6 @@ Each repo takes the finished work of the ones before it, so publish them in this
 
 After each step, set the new package to public in its settings; the next step can't read it otherwise. A game that can't be read is skipped with a note, because `games.json` marks it `"optional": true`. Once it is public, remove that, so that a registry problem can't quietly drop a game. Something changed later? Run the steps after it again.
 
-`roomkit`, `worlds` and `game-templates` are needed by none of these builds: the room kit is copied into each repo that uses it. `worlds` has an image of its own (see its docs/DEPLOY.md).
+`worlds` and `game-templates` are needed by none of these builds. The room kit is fetched from its repo while building, at the commit in `package-lock.json`, so `roomkit` must stay public and its tags must stay where they are. `worlds` has an image of its own (see its docs/DEPLOY.md).
 
 For the daily update check: repo Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests".

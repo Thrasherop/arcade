@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Opens every game and page in a headless browser and fails if one doesn't start.
-//   npm install && node tests/check.mjs [http://localhost:8124] [game-id ...]
+//   npm ci && node tests/check.mjs [http://localhost:8124] [game-id ...]
 // CHROME can point at another Chrome or Edge. Screenshots go to tests/shots/.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import puppeteer from 'puppeteer-core';
 const [base = 'http://localhost:8124', ...only] = process.argv.slice(2);

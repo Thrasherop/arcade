@@ -3,8 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "roomkit",
+    "kit": "roomkit",
     "build": "node tools/build.mjs",
     "check": "node tests/check.mjs"
   },
-  "devDependencies": { "puppeteer-core": "^24.0.0" }
+  "dependencies": {
+    "roomkit": "github:Thrasherop/roomkit#v1.9.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
 }

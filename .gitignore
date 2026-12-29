@@ -6,5 +6,9 @@ room/build/
 games.local.json
 site.local.json
 tests/shots/
-package-lock.json
 transcripts.local.json
+
+# from the room kit package, by npm ci
+site/kit/
+room/kit/
+.roomkit-local

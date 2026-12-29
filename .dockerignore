@@ -12,3 +12,6 @@ docs
 deploy
 *.md
 transcripts.local.json
+site/kit
+room/kit
+.roomkit-local
