@@ -22,12 +22,11 @@ To run the arcade by itself instead, follow all the steps, and set `"url": null`
 
 Each repo takes the finished work of the ones before it, so publish them in this order and wait for each workflow to finish:
 
-1. **The AI-built platformers, 1.1.0** (`ai_platformers_comparison--arcade`): merge, then push the tag `v1.1.0`. The arcade needs exactly this release: 1.0.0 has no transcripts and only the short list of facts.
-2. **Comet Catch, 1.0.0** (`comet-catch`): push the repo with `.github/workflows/release.yml`, then the tag `v1.0.0`.
-3. **The arcade** (this repo): its image takes in the games above.
-4. **The mall:** its image takes in the arcade's.
+1. **The AI-built platformers, 1.2.0** (`ai_platformers_comparison--arcade`): merge, then push the tag `v1.2.0`. The arcade needs exactly this release: 1.0.0 has no transcripts and only the short list of facts.
+2. **The arcade** (this repo): its image takes in the games above.
+3. **The mall:** its image takes in the arcade's.
 
-After each step, set the new package to public in its settings; the next step can't read it otherwise. A game that can't be read is skipped with a note, because `games.json` marks it `"optional": true`. Once both are public, remove that, so that a registry problem can't quietly drop a game. Something changed later? Run the steps after it again.
+After each step, set the new package to public in its settings; the next step can't read it otherwise. A game that can't be read is skipped with a note, because `games.json` marks it `"optional": true`. Once it is public, remove that, so that a registry problem can't quietly drop a game. Something changed later? Run the steps after it again.
 
 `roomkit`, `worlds` and `game-templates` are needed by none of these builds: the room kit is copied into each repo that uses it. `worlds` has an image of its own (see its docs/DEPLOY.md).
 
