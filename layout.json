@@ -11,7 +11,7 @@
     { "form": "island", "floor": 1, "at": [-0.5, -17.6], "turn": 0, "places": 4, "for": ["ai-platformers.prompt-0"], "open": 1, "sign": true },
     { "form": "island", "floor": 2, "at": [-1.6, -11.2], "turn": 0, "places": 8, "for": ["ai-platformers.prompt-1"], "sign": true },
     { "form": "island", "floor": 2, "at": [-1.6, -16.9], "turn": 0, "places": 6, "for": ["ai-platformers.prompt-1"], "sign": true },
-    { "form": "wall", "floor": 1, "at": [0, -24], "turn": 0, "places": 5, "for": ["*"] },
+    { "form": "wall", "floor": 1, "at": [0, -24], "turn": 0, "places": 5, "for": ["ai-road-trip-ninja.prompt-1", "*"], "sign": true },
     { "form": "wall", "floor": 2, "at": [-1.6, -24], "turn": 0, "places": 5, "for": ["*"] },
     { "form": "wall", "floor": 2, "at": [-7.4, -5.6], "turn": 90, "places": 2, "for": ["*"] }
   ],
