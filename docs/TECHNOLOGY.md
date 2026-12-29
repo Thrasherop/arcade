@@ -10,7 +10,7 @@ Tested December 26, 2026 with headless Chrome 159 on an ordinary gaming laptop, 
 | **Frame lined up with the screen, then grows** (picked) | Yes, HTML, Godot and Python | Lines up exactly. Keyboard, mouse capture and sound all go to the game. The room stops drawing while the game covers it. |
 | **Live picture on the 3D cabinet** | Yes, HTML and Godot | The game is copied onto the cabinet 60 times a second. A Godot game cost 0.03 ms a frame, a plain canvas game 2.5 ms. You can play it with the keyboard, but mouse clicks don't reach it, and two 3D engines run at full speed. |
 
-**The pick:** the frame for playing, and the live picture only as a silent preview for light games. Comet Catch plays itself on its cabinet when you walk up. Try the others with `room/?mode=page` and `room/?mode=texture`.
+**The pick:** the frame for playing, and the live picture only as a silent preview for light games. A light game can play itself on its cabinet when you walk up. Try the others with `room/?mode=page` and `room/?mode=texture`.
 
 ## The things to look out for
 
@@ -52,7 +52,7 @@ Fine on a normal computer, too much for many phones. Closing a game now frees it
 
 ## Phones
 
-Phones get the plain menu. In a phone-sized test the menu and compare page fit, Comet Catch and Orrery respond to touch, and the 3D room works too (drag to look, tap a cabinet), though it's a heavy way in. The platformers need a keyboard, and the menu says so.
+Phones get the plain menu. In a phone-sized test the menu and compare page fit, Orrery responds to touch, and the 3D room works too (drag to look, tap a cabinet), though it's a heavy way in. The platformers need a keyboard, and the menu says so.
 
 ## The Python games
 
@@ -87,7 +87,7 @@ Sources: [Chrome's JSPI announcement](https://groups.google.com/a/chromium.org/g
 
 ## Docker
 
-The image builds in about 2 minutes and is 98 MB with only Orrery and Comet Catch. It ran with the settings in `deploy/compose.yaml` (read-only disk, almost no privileges), used about 20 MB of memory, and every check passed. All 16 games also passed through the same container with the local files mounted in.
+The image builds in about 2 minutes and is 98 MB with only Orrery and one small game. It ran with the settings in `deploy/compose.yaml` (read-only disk, almost no privileges), used about 20 MB of memory, and every check passed. All 16 games also passed through the same container with the local files mounted in.
 
 ## Not tested
 
