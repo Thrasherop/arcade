@@ -4,6 +4,7 @@ A website of browser games: a 3D arcade room to walk around in, a plain menu for
 
 - [PLAN.md](PLAN.md): how it fits together
 - [docs/ADD-A-GAME.md](docs/ADD-A-GAME.md): adding, updating and going back. How to make a game is in the `game-templates` repo.
+- [docs/LAYOUT.md](docs/LAYOUT.md): where the machines stand, and how to move them
 - [docs/TECHNOLOGY.md](docs/TECHNOLOGY.md): what was tried and measured
 - [docs/DEPLOY.md](docs/DEPLOY.md): putting it on the server
 

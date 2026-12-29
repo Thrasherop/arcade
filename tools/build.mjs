@@ -6,6 +6,8 @@ import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:z
 import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
 import { resolveImage, extractImage } from './registry.mjs';
 import { zipDir } from './zip.mjs';
+import { readCabinet, cabinetInfo } from './cabinet.mjs';
+import { placeGames } from './layout.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist'), CACHE = path.join(ROOT, '.cache');
@@ -107,6 +109,7 @@ async function addGame(src, id, r, { build, version, group = null }) {
   let transcript = null; if (files.includes('transcript.json')) { if (approved.includes(id)) { fs.mkdirSync(D('compare', 'transcripts'), { recursive: true }); transcript = `compare/transcripts/${id}.json`; fs.copyFileSync(path.join(src, 'transcript.json'), D(transcript)); } else notes.push(`${id}: its transcript is left out until compare/transcripts.json approves it`); }
   const m = json(path.join(out, 'arcade.json')); m.delivery ??= 'web'; checkManifest(m, id); const has = (f) => fs.existsSync(path.join(out, f)) ? `play/${id}/${f}` : null;
   if (m.cover && !has(m.cover)) problems.push(`${id}: cover "${m.cover}" is missing`);
+  const cabinet = m.cabinet ? ownCabinet(m.cabinet, id, out, r.showpiece ? 'table' : 'row') : null;
   let engineId = null;
   if (m.delivery === 'web') {
     const page = path.join(out, 'index.html'); if (!fs.existsSync(page) && m.engine === 'python' && has('game.zip')) fs.writeFileSync(page, pythonPage(m));
@@ -122,16 +125,23 @@ async function addGame(src, id, r, { build, version, group = null }) {
   return { id, title: m.title, tagline: m.tagline ?? '', delivery: m.delivery, engine: m.engine ?? null, controls: m.controls ?? [], phone: !!m.phone, weight: m.weight ?? null,
     live: !!m.live, note: m.note ?? null, colors: m.colors ?? null, url: m.delivery === 'web' ? `play/${id}/` : null, link: m.link ?? (has('download.zip') ? { label: `Download (${size(has('download.zip'))})`, url: has('download.zip') } : null), cover: m.cover ? `play/${id}/${m.cover}` : null,
     group, ...(r.showpiece ? { showpiece: true } : {}), version, build, engineId, bytes, keys: m.keys ?? null, about: m.about ?? null, made: made && group ? { ...made, prompt: `${group}.${made.prompt}` } : made,
-    files: files.filter((f) => /[.](pck|zip)$/.test(f)).map((f) => `play/${id}/${f.replaceAll('\\', '/')}`), prompt: has('prompt.txt'), transcript };
+    files: files.filter((f) => /[.](pck|zip)$/.test(f)).map((f) => `play/${id}/${f.replaceAll('\\', '/')}`), prompt: has('prompt.txt'), transcript, cabinet };
+}
+
+// The game's own box: checked again here, because the room trusts what is written about it in the catalog.
+function ownCabinet(c, id, out, kind) {
+  const { problems: wrong, info } = cabinetInfo(c), f = info && path.join(out, info.file); if (!wrong.length && !fs.existsSync(f)) wrong.push(`"${info.file}" is missing`);
+  const box = wrong.length ? null : readCabinet(fs.readFileSync(f), kind); if (box) wrong.push(...box.problems.map((p) => `${info.file}: ${p}`)); if (wrong.length) { problems.push(...wrong.map((p) => `${id}: its box: ${p} (see docs/CABINET.md)`)); return null; }
+  const { file, ...rest } = info; return { url: `play/${id}/${file}`, ...rest, ...box.data };
 }
 
 // The compare area: every implementation of every group, playable or not, oldest first.
 function compareData(all, prompts) {
-  const entries = all.filter((g) => g.group).map((g) => ({ id: g.id, ...g.made, details: undefined, title: g.title, tagline: g.tagline, play: g.url, link: g.link, cover: g.cover })).sort((a, b) => (a.date ?? '') < (b.date ?? '') ? -1 : 1);
+  const entries = all.filter((g) => g.group).map((g) => ({ id: g.id, ...g.made, details: undefined, title: g.title, tagline: g.tagline, play: g.url, link: g.link, cover: g.cover, cabinet: g.cabinet })).sort((a, b) => (a.date ?? '') < (b.date ?? '') ? -1 : 1);
   return entries.length ? { prompts, entries } : null;
 }
 
-const PACK = /\.(wasm|js|mjs|html|css|json|svg|pck|txt|webmanifest|py|glsl|data)$/;
+const PACK = /\.(glb|wasm|js|mjs|html|css|json|svg|pck|txt|webmanifest|py|glsl|data)$/;
 function compress(file) {
   const raw = fs.readFileSync(file); if (raw.length < 900) return;
   for (const [ext, name, fn] of [
@@ -196,6 +206,8 @@ function madeFacts(e, { prompt, transcript }) {
     ['Known problems and notes', [d.run_notes, e.web_note].filter(Boolean).join(' ') || 'none recorded'], ['Transcript', transcript ? 'in its own tab' : 'not published'],
   ].filter(Boolean);
 }
+// Who made the box it stands in.
+const boxFacts = (c) => c?.designed_by ? [['The box it stands in', `designed by ${c.designed_by}${c.modelled_by ? `, modelled by ${c.modelled_by}` : ''}`]] : [];
 // The prompt as a page of text: first how this one's wording differed, then the whole of it. In a prompt.txt with parts divided
 // by lines of ====, the first part is notes, the second is the prompt and the rest are later messages; the notes go last here.
 function promptPage(e, text) {
@@ -213,7 +225,7 @@ function stations(all, compare) {
     if (!transcript) { const f = draft(g, '.json'); if (f) { unreviewed = true; transcript = put('transcripts', g.id + '.json', fs.readFileSync(f)); } }
     const one = e?.model && `Made by ${e.model}${e.reasoning ? ` (${e.reasoning})` : ''}${e.tool ? ` in ${e.tool}` : ''}${day(e.date) ? ` on ${day(e.date)}` : ''}.${e.messages != null ? ` ${e.messages === 1 ? 'One message was enough' : `It took ${many(e.messages, 'message')}`}${e.runs === false ? ', but it doesn’t start today' : ''}.` : ''}`;
     out[g.url || !g.group ? g.id : 'entry:' + g.id] = { id: g.id, title: g.title, url: g.url, cover: g.cover, warm: g.files, about: { title: g.title, sub: e?.model, model: e?.model, picture: g.cover, text: g.tagline || null,
-      notes: [one, ...(g.about ?? []), g.note, e?.note, !e?.details && e?.web_note, e?.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`, g.url && g.engine === 'python' && 'It runs in the browser with Pyodide (MPL 2.0) and pygame-ce (LGPL).'].filter(Boolean), facts: e?.model ? madeFacts(e, { prompt, transcript }) : null, controls: how(g) ?? (e?.model ? [['Controls', UNKNOWN]] : null), prompt, transcript, unreviewed,
+      notes: [one, ...(g.about ?? []), g.note, e?.note, !e?.details && e?.web_note, e?.variant && `This is the ${e.variant}.`, p && `The job was “${p.title}”. ${p.about}`, g.url && g.engine === 'python' && 'It runs in the browser with Pyodide (MPL 2.0) and pygame-ce (LGPL).'].filter(Boolean), facts: [...(e?.model ? madeFacts(e, { prompt, transcript }) : []), ...boxFacts(g.cabinet)], controls: how(g) ?? (e?.model ? [['Controls', UNKNOWN]] : null), prompt, transcript, unreviewed,
       links: [g.link && { label: g.link.label, url: g.link.url }, g.group && { label: 'Compare with other models', url: `compare/#entry=${g.id}` }].filter(Boolean) } };
   }
   return out;
@@ -221,7 +233,10 @@ function stations(all, compare) {
 const site = { ...json(R('site.json')), ...(!process.argv.includes('--no-local') && fs.existsSync(R('site.local.json')) ? json(R('site.local.json')) : {}) };
 if (site.door?.url && !(site.door.url.startsWith("https://") || site.door.url.startsWith("http://localhost"))) problems.push("site.json: the address of the door must start with https://");
 const cmp = compareData(all, prompts);
-fs.writeFileSync(D('catalog.json'), JSON.stringify({ ...site, room: fs.existsSync(D('room/index.html')), games, compare: cmp }));
+// Which game stands where. The comparisons keep their own order, oldest first.
+const spots = placeGames(json(R('layout.json')), [...games.filter((g) => !g.group).map((g) => ({ id: g.id, for: g.showpiece && g.cabinet?.kind === 'table' ? 'showpiece' : 'games', title: g.title })), ...(cmp?.entries ?? []).map((e) => ({ id: `entry:${e.id}`, for: e.prompt, title: e.title }))], Object.fromEntries((cmp?.prompts ?? []).map((p) => [p.id, p.title])));
+problems.push(...spots.problems.map((p) => `layout.json: ${p}`)); notes.push(...spots.notes.map((n) => `layout.json: ${n}`));
+fs.writeFileSync(D('catalog.json'), JSON.stringify({ ...site, room: fs.existsSync(D('room/index.html')), games, compare: cmp, layout: spots.data }));
 fs.writeFileSync(D('stations.json'), JSON.stringify(stations(all, cmp)));
 if (!FAST) for (const f of walk(DIST)) if (PACK.test(f)) compress(f);
 stampTimes(walk(DIST));

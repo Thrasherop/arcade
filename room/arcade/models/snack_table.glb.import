@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cbj5wa068y8jo"
-path="res://.godot/imported/marquee_ring.glb-fa79d59e73922a427ffdc897b1f44aa7.scn"
+uid="uid://crblqmpv2f2qc"
+path="res://.godot/imported/snack_table.glb-2b7840ab9c90201d410ee7e200d4e7db.scn"
 
 [deps]
 
-source_file="res://arcade/models/marquee_ring.glb"
-dest_files=["res://.godot/imported/marquee_ring.glb-fa79d59e73922a427ffdc897b1f44aa7.scn"]
+source_file="res://arcade/models/snack_table.glb"
+dest_files=["res://.godot/imported/snack_table.glb-2b7840ab9c90201d410ee7e200d4e7db.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://mqv54dvrg581"
-path="res://.godot/imported/planets.glb-6105d2eba35a7d6dab81edff698f1c24.scn"
+uid="uid://uncw7k4wnak6"
+path="res://.godot/imported/hoops.glb-f8cd4896719553a95f66d9e74560a547.scn"
 
 [deps]
 
-source_file="res://arcade/models/planets.glb"
-dest_files=["res://.godot/imported/planets.glb-6105d2eba35a7d6dab81edff698f1c24.scn"]
+source_file="res://arcade/models/hoops.glb"
+dest_files=["res://.godot/imported/hoops.glb-f8cd4896719553a95f66d9e74560a547.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://r05y3jquyxtj"
-path="res://.godot/imported/rotunda.glb-ead510e82374e9d51a7cef436dc7cd2c.scn"
+uid="uid://mm5fw18qjyiq"
+path="res://.godot/imported/ceiling.glb-7a45588a1160b58e64ff31a302b2e716.scn"
 
 [deps]
 
-source_file="res://arcade/models/rotunda.glb"
-dest_files=["res://.godot/imported/rotunda.glb-ead510e82374e9d51a7cef436dc7cd2c.scn"]
+source_file="res://arcade/models/ceiling.glb"
+dest_files=["res://.godot/imported/ceiling.glb-7a45588a1160b58e64ff31a302b2e716.scn"]
 
 [params]
 
