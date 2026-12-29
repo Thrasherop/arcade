@@ -71,6 +71,7 @@ func _part(n: String, p: Dictionary, tint := DARK) -> Node3D: var c := _node(p);
 func _prop(p: Dictionary) -> void:
 	var c := _part(str(p.model), p); var mid := Vector3(p.middle[0], 0, p.middle[1]) if p.get("middle") else Vector3.ZERO; Build.solid(c, mid + Vector3(0, p.size[1] * 0.5, 0), Vector3(p.size[0], p.size[1], p.size[2])); Build.shade(c, mid, Vector2(p.size[0], p.size[2]), 0.6)
 	if p.model in ["soda", "hoops", "claw"]: var fun := Fun.new(); c.add_child(fun); fun.setup(host, str(p.model), c.get_child(0))
+	if p.model == "stool": host.add_seat(c, [Vector3(0, 0.7, 0)], {"title": "Stool"})
 	if p.model == "booth_bench": host.add_seat(c, [Vector3(-0.4, 0.46, -0.05), Vector3(0.4, 0.46, -0.05)])
 	var at := c.find_child("sign", true, false) as Node3D
 	if at and p.get("sign"): var l := Build.label(str(p.sign), neon, p.size[0] * 0.62, 0.24 if p.size[0] > 1.5 else 0.12, Color.html("ffd27a"), 1.2); l.position = at.position + Vector3(0, 0, 0.012); c.add_child(l)
@@ -289,8 +290,9 @@ func _door(p: Vector3, way: Vector2, level: int) -> void:
 
 func _people_and_light() -> void:
 	var pink := Color(1, 0.55, 0.9); var blue := Color(0.5, 0.75, 1)
-	for z: float in [-3.0, -13.0, -21.0]: _light(Vector3(-4.6, 3.5, z), 8.5, 2.0, pink); _light(Vector3(3.0, 3.5, z), 8.5, 1.9, blue)
+	for z: float in [-2.5, -9.0, -15.0, -21.0]: _light(Vector3(-4.4, 3.4, z), 8.0, 2.7, pink); _light(Vector3(2.6, 3.4, z), 8.0, 2.5, blue)
 	for z: float in [-1.5, -10.8, -16.8, -22.0]: _light(Vector3(-4.8, UP + 3.0, z), 8.0, 1.9, blue); _light(Vector3(2.4, UP + 3.0, z), 8.0, 1.8, pink)
+	var wall := Build.label("THE ARCADE", neon, 8.0, 0.75, Color.html("ff7fdc"), 1.3); wall.position = Vector3(0, 3.5, -deep + 0.2); add_child(wall)
 	var big := Build.label("MODEL VS MODEL", neon, 6.0, 0.42, Color.html("ff9be8"), 1.2); big.position = Vector3(half - 0.19, UP + 1.75, -22.0); big.rotation.y = -PI / 2; big.pixel_size *= 0.55; add_child(big)
 
 func watch(p: Vector3, is_here: bool) -> void:

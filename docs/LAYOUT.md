@@ -19,7 +19,7 @@ Metres. `x` runs across, 0 is the middle. `z` runs away from the entrances: 0 is
 | `table` | One game that is a table | Its middle |
 | `wall` | Machines side by side with their backs to a wall | The middle of the row, on the wall |
 | `island` | Two rows back to back; the second row goes round the end and back, so the order stays easy to follow | Its middle |
-| `pillar` | Up to four around a column | The column |
+| `pillar` | Up to four around a column: front, right, back, left | The column |
 
 `turn` is in degrees; at 0 the front looks towards the entrances. `places` is how many fit, `open` how many of the free ones show an empty machine ("Your game here"), and `sign` hangs a sign over it: `true` for the comparison's own title, or a text.
 
