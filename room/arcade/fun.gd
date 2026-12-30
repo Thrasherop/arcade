@@ -1,8 +1,10 @@
 extends Node3D
 ## The arcade's things to play with that aren't computer games: the drinks machine, the hoops and the claw. Each hangs below its own machine.
 
+const Build := preload("res://kit/build.gd")
 const G := 9.8
 const HOOP := Vector3(0, 1.95, -0.8)      # the middle of the ring, in the machine's space
+const BALL := 0.12
 const HOLD := Transform3D(Basis.IDENTITY, Vector3(0.05, -0.23, -0.42))
 
 var host: Node3D
@@ -25,6 +27,7 @@ var prize: Node3D
 func setup(h: Node3D, what: String, machine: Node3D) -> void:
 	host = h; kind = what
 	for n: Node3D in machine.find_children("*", "Node3D", true, false): parts[str(n.name)] = n; rest[str(n.name)] = n.transform
+	for k: String in parts: if k in ["can", "ball"] or k.begins_with("claw_") or k.begins_with("prize_"): Build.moves(parts[k])
 	match kind:
 		"soda": host.add_target({"id": "soda", "node": self, "at": Vector3(0, 1.2, 0.42), "reach": 2.3, "title": "Drinks", "text": "Ice cold, and free today.", "verb": "get a can", "act": _can, "takes": ["can"], "take_verb": "put it back", "take_act": host.put_back})
 		"hoops": host.add_target({"id": "hoops", "node": self, "at": Vector3(0, 1.1, 0.3), "reach": 2.3, "title": "Hoops", "text": "Look at the ring and throw.", "verb": "take the ball", "act": _ball, "takes": ["ball"], "take_verb": "throw", "take_act": _throw})
@@ -53,14 +56,29 @@ func _ball() -> void:
 ## Looking at the ring is a perfect throw; looking beside it goes beside it by just as much.
 func _throw() -> void:
 	var cam: Camera3D = host.walker.cam; var b: Node3D = host.let_go(); if b == null: return
-	b.reparent(self, true); b.scale = Vector3.ONE; host.sound("swish", b, -14.0); var from := to_local(cam.global_position + cam.global_basis * Vector3(0, -0.12, -0.5)); b.position = from
+	b.reparent(self, true); b.scale = Vector3.ONE; host.sound("swish", b, -14.0); var from := to_local(cam.global_position + cam.global_basis * Vector3(0, -0.12, -0.5)); var near := _wall(to_local(cam.global_position), from); if not near.is_empty(): from = near.at
+	b.position = from
 	var look := (global_basis.inverse() * -cam.global_basis.z).normalized(); var ring := HOOP - to_local(cam.global_position); var d := ring.length(); v = look * 6.5 + Vector3(0, 1.6, 0)
 	if look.dot(ring.normalized()) > 0.88 and d < 6.0:
 		var goal := to_local(cam.global_position) + look * d; goal.y = HOOP.y + (goal.y - HOOP.y) * 0.5; var flight := 0.55 + 0.16 * d; v = (goal - from) / flight + Vector3(0, 0.5 * G * flight, 0)
 	fly = true; since = 0.0; old = from.y; floor_y = to_local(host.walker.global_position).y
 
+## The first thing in the way between two places in the machine's space: where the ball stops, and which way it is thrown back. The
+## machine itself doesn't count, its ring and board are worked out below.
+func _wall(from: Vector3, to: Vector3) -> Dictionary:
+	var a := to_global(from); var way := to_global(to) - a; if way.length() < 0.0001: return {}
+	var not_these: Array[RID] = [host.walker.get_rid()]; for n: Node in get_parent().get_children(): if n is StaticBody3D: not_these.append((n as StaticBody3D).get_rid())
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, a + way + way.normalized() * BALL, 0xFFFFFFFF, not_these)); if hit.is_empty(): return {}
+	var at: Vector3 = hit.position + hit.normal * BALL; if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, at, 0xFFFFFFFF, not_these)).is_empty(): at = a      # in a corner, away from one wall can be through the other
+	return {"at": to_local(at), "out": (global_basis.inverse() * hit.normal).normalized()}
+
 func _bounce(b: Node3D, dt: float) -> void:
-	since += dt; old = b.position.y; v.y -= G * dt; b.position += v * dt; b.rotate_x(dt * 6.0); var p := b.position; var in_it := absf(p.x) < 0.5 and p.z > -1.12 and p.z < 0.4
+	since += dt; old = b.position.y; v.y -= G * dt; var stop := _wall(b.position, b.position + v * dt)
+	if stop.is_empty(): b.position += v * dt
+	else:
+		b.position = stop.at; if v.length() > 1.2: host.sound("thud", b, -14.0)
+		v = v.bounce(stop.out) * 0.55
+	b.rotate_x(dt * 6.0); var p := b.position; var in_it := absf(p.x) < 0.5 and p.z > -1.12 and p.z < 0.4
 	if v.y < 0.0 and old >= HOOP.y and p.y < HOOP.y:
 		var off := Vector2(p.x - HOOP.x, p.z - HOOP.z).length()
 		if off < 0.15: row += 1; host.sound("win", b, -12.0); host.tell("In!" if row == 1 else "%d in a row!" % row); v = Vector3(0, -1.2, 0.1); b.position.x = HOOP.x + (p.x - HOOP.x) * 0.3
@@ -71,7 +89,9 @@ func _bounce(b: Node3D, dt: float) -> void:
 	if in_it: b.position.x = clampf(b.position.x, -0.44, 0.44)
 	if since > 3.2 or (in_it and p.z > 0.12 and p.y < 1.1):
 		fly = false; if since > 3.2: _miss()
-		b.reparent((parts.hoops as Node3D).get_parent(), true); create_tween().tween_property(b, "transform", rest.ball, 0.4).set_trans(Tween.TRANS_CUBIC)
+		var far := b.position.distance_to(HOOP) > 1.6; b.reparent((parts.hoops as Node3D).get_parent(), true); var t := create_tween()
+		if far: t.tween_property(b, "scale", Vector3.ONE * 0.01, 0.2); t.tween_callback(func() -> void: b.transform = rest.ball; b.scale = Vector3.ONE * 0.01); t.tween_property(b, "scale", (rest.ball as Transform3D).basis.get_scale(), 0.2)      # not in a straight line: there may be a wall in between
+		else: t.tween_property(b, "transform", rest.ball, 0.4).set_trans(Tween.TRANS_CUBIC)
 func _miss() -> void: row = 0
 
 # ---------------------------------------------------------------- the claw

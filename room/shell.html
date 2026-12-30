@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>The Arcade</title>
+<link rel="icon" href="../favicon.ico" sizes="48x48"><link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="stylesheet" href="../kit/kit.css">
 <style>
 :root{--rk-a:#160b2e;--rk-b:#ffd166;--rk-c:#160b2e}
@@ -17,6 +18,7 @@ $GODOT_HEAD_INCLUDE
 <canvas id="canvas" tabindex="0" aria-label="A 3D arcade. The menu has a plain list of the games."></canvas>
 <div id="load"><h1>The Arcade</h1><progress max="1"></progress><div role="status">Switching on the lights…</div><a href="../list/">Use the plain menu instead</a></div>
 <script src="../kit/live.js"></script>
+<script src="../kit/shaders.js"></script>
 <script src="$GODOT_URL"></script>
 <script src="../kit/kit.js"></script>
 <script src="../kit/room.js"></script>
@@ -27,7 +29,7 @@ const GODOT_CONFIG = $GODOT_CONFIG;
   for (const s of Object.values(stations)) RoomStation(s, base);
   const plain = () => { try { localStorage.setItem('arcade:view', 'list'); } catch {} location.href = base + 'list/'; }, out = () => { if (data.door?.url) location.href = data.door.url; else plain(); };
   RoomPage({ config: GODOT_CONFIG, title: 'The Arcade', data, stations, spot: new URLSearchParams(location.hash.slice(1)).get('at'), go: out,
-    keys: [['W A S D', 'walk'], ['Space', 'jump'], ['E', 'play'], ['I', 'about the game'], ['F8', 'leave a game'], ['Esc', 'this menu, and your cursor']],
+    keys: [[['forward', 'left', 'back', 'right'], 'walk'], ['run', 'run'], ['jump', 'jump'], ['crouch', 'crouch'], ['use', 'play'], ['info', 'about the game'], ['F8', 'leave a game'], ['Esc', 'this menu, and your cursor']],
     home: data.door?.url && { label: 'Back to the mall', act: out, always: true },
     menu: [{ label: 'Plain list of games', act: plain }, { label: 'Compare AI models', act: () => { location.href = base + 'compare/'; } }] });
 })();
