@@ -29,15 +29,27 @@ func setup(h: Node3D, what: String, machine: Node3D) -> void:
 	for n: Node3D in machine.find_children("*", "Node3D", true, false): parts[str(n.name)] = n; rest[str(n.name)] = n.transform
 	for k: String in parts: if k in ["can", "ball"] or k.begins_with("claw_") or k.begins_with("prize_"): Build.moves(parts[k])
 	match kind:
-		"soda": host.add_target({"id": "soda", "node": self, "at": Vector3(0, 1.2, 0.42), "reach": 2.3, "title": "Drinks", "text": "Ice cold, and free today.", "verb": "get a can", "act": _can, "takes": ["can"], "take_verb": "put it back", "take_act": host.put_back})
+		"soda": host.add_target({"id": "soda", "node": self, "at": Vector3(0, 1.2, 0.42), "reach": 2.3, "title": "Drinks", "text": "Ice cold, and free today.", "verb": "get a can", "act": _can, "takes": ["can"], "take_verb": "put it back", "take_act": _back}); _makes("can", ["can"])
 		"hoops": host.add_target({"id": "hoops", "node": self, "at": Vector3(0, 1.1, 0.3), "reach": 2.3, "title": "Hoops", "text": "Look at the ring and throw.", "verb": "take the ball", "act": _ball, "takes": ["ball"], "take_verb": "throw", "take_act": _throw})
-		"claw": host.add_target({"id": "claw", "node": self, "at": Vector3(0, 1.15, 0.4), "reach": 2.3, "title": "The claw", "text": "", "verb": "play", "act": _claw, "takes": ["prize"], "take_verb": "give it back", "take_act": host.put_back})
+		"claw": host.add_target({"id": "claw", "node": self, "at": Vector3(0, 1.15, 0.4), "reach": 2.3, "title": "The claw", "text": "", "verb": "play", "act": _claw, "takes": ["prize"], "take_verb": "give it back", "take_act": _back}); _makes("prize", range(1, 7).map(func(i: int) -> String: return "prize_%d" % i))
+
+## Something that was picked up from the floor goes into the machine and is gone; its own things go back to their place.
+func _back() -> void:
+	if host.held.get("stray", false): host.sound("clunk", self); host.discard(to_global(Vector3(0, 1.0, 0.2)))
+	else: host.put_back()
+
+## Tells the mall how to make one more of these, for things that other visitors put down on the floor (kit/host.gd, makers).
+func _makes(what: String, names: Array) -> void:
+	if not "makers" in host: return
+	var like: Array = names.map(func(n: String) -> Node3D: return (parts[n] as Node3D).duplicate() if parts.has(n) else null)
+	host.makers[what] = func(variant: int) -> Node3D: return (like[variant - 1] as Node3D).duplicate() if variant >= 1 and variant <= like.size() and like[variant - 1] else null
+	tree_exiting.connect(func() -> void: host.makers.erase(what); for n: Node3D in like: if n: n.free())
 
 # ---------------------------------------------------------------- a can: three sips, then the bin
 
 func _can() -> void:
 	var can: Node3D = parts.get("can"); if can == null or host.walker.cam.is_ancestor_of(can): return
-	var left := [3]; var thing := {"id": "can", "kind": "can", "node": can, "title": "Can", "verb": "drink", "size": 0.6, "pose": Transform3D(Basis.from_euler(Vector3(0.25, 0.4, PI / 2)), Vector3(0.2, -0.17, -0.42)), "spent": _again.bind(can)}
+	var left := [3]; var thing := {"id": "can", "kind": "can", "node": can, "title": "Can", "verb": "drink", "size": 0.6, "pose": Transform3D(Basis.from_euler(Vector3(0.25, 0.4, PI / 2)), Vector3(0.2, -0.17, -0.42)), "spent": _again, "drop": {"kind": "can", "variant": 1}}
 	thing["act"] = func() -> void:
 		left[0] -= 1; host.sound("sip", can); var up := can.transform; var tw := create_tween(); tw.tween_property(can, "transform", Transform3D(Basis.from_euler(Vector3(1.1, 0.2, PI / 2)).scaled(Vector3.ONE * 0.6), Vector3(0.05, -0.1, -0.3)), 0.25); tw.tween_interval(0.35); tw.tween_property(can, "transform", up, 0.25)
 		if left[0] <= 0: thing.verb = ""; thing.title = "Empty can"; thing.away = "leave it here"; host.tell("Empty. There are bins in the mall."); host.held.merge(thing, true); host.say()
@@ -92,7 +104,10 @@ func _bounce(b: Node3D, dt: float) -> void:
 		var far := b.position.distance_to(HOOP) > 1.6; b.reparent((parts.hoops as Node3D).get_parent(), true); var t := create_tween()
 		if far: t.tween_property(b, "scale", Vector3.ONE * 0.01, 0.2); t.tween_callback(func() -> void: b.transform = rest.ball; b.scale = Vector3.ONE * 0.01); t.tween_property(b, "scale", (rest.ball as Transform3D).basis.get_scale(), 0.2)      # not in a straight line: there may be a wall in between
 		else: t.tween_property(b, "transform", rest.ball, 0.4).set_trans(Tween.TRANS_CUBIC)
-func _miss() -> void: row = 0
+## The end of a row: the page may have a table for it (scores.json, "hoops").
+func _miss() -> void:
+	if row >= 3 and host.js and host.js.scored != null: host.js.scored("hoops", row)
+	row = 0
 
 # ---------------------------------------------------------------- the claw
 
@@ -139,4 +154,4 @@ func _end() -> void:
 	if p == null: host.tell("Nothing. So close!"); host.say(); return
 	var home: Transform3D = rest[str(p.name)]; host.sound("win", self); p.transform = home
 	if not host.held.is_empty(): host.tell("You won, but your hands are full. It goes back in."); return
-	host.tell("You won it!"); host.take({"id": "prize", "kind": "prize", "node": p, "title": "Your prize", "verb": "squeeze it", "act": func() -> void: host.sound("puff", p); var s := p.scale; var tw := create_tween(); tw.tween_property(p, "scale", Vector3(s.x * 1.2, s.y * 0.75, s.z * 1.2), 0.08); tw.tween_property(p, "scale", s, 0.18), "away": "give it back", "size": 0.7, "pose": Transform3D(Basis.from_euler(Vector3(0.1, 0.2, 0)), Vector3(0.18, -0.17, -0.42)), "back": false})
+	host.tell("You won it!"); host.take({"id": "prize", "kind": "prize", "drop": {"kind": "prize", "variant": int(str(p.name).get_slice("_", 1))}, "node": p, "title": "Your prize", "verb": "squeeze it", "act": func() -> void: host.sound("puff", p); var s := p.scale; var tw := create_tween(); tw.tween_property(p, "scale", Vector3(s.x * 1.2, s.y * 0.75, s.z * 1.2), 0.08); tw.tween_property(p, "scale", s, 0.18), "away": "give it back", "size": 0.7, "pose": Transform3D(Basis.from_euler(Vector3(0.1, 0.2, 0)), Vector3(0.18, -0.17, -0.42)), "back": false})

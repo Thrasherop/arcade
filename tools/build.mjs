@@ -15,7 +15,7 @@ const FAST = process.argv.includes('--fast');
 const R = (...p) => path.join(ROOT, ...p), D = (...p) => path.join(DIST, ...p);
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const sha = (b) => createHash('sha256').update(b).digest('hex');
-const problems = [], notes = [];
+const problems = [], notes = [], SCORES = json(R('scores.json')).games;
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 
@@ -77,7 +77,7 @@ const size = (f) => { const n = fs.statSync(D(f)).size; return n < 1e6 ? `${Math
 function pythonPage(m) {
   const esc = (s) => s.replace(/[&<]/g, (c) => ({ '&': '&amp;', '<': '&lt;' })[c]);
   return fs.readFileSync(R('runtimes/python/index.html'), 'utf8').replaceAll('__TITLE__', () => esc(m.title)).replaceAll('__RUNTIME__/', '../../engine/python/')
-    .replace('__GL2__', String(!!m.python?.gl2)).replace('__PACKAGES__', JSON.stringify(['numpy', 'pygame-ce'])).replace('__ARGS__', () => `${JSON.stringify(m.python?.main ?? 'main.py').replaceAll('"', "'")}, ${JSON.stringify(m.python?.args ?? [])}`);
+    .replace('__GL2__', String(!!m.python?.gl2)).replace('__SCORE__', JSON.stringify(SCORES[m.id]?.file ?? null)).replace('__ID__', JSON.stringify(m.id)).replace('__PACKAGES__', JSON.stringify(['numpy', 'pygame-ce'])).replace('__ARGS__', () => `${JSON.stringify(m.python?.main ?? 'main.py').replaceAll('"', "'")}, ${JSON.stringify(m.python?.args ?? [])}`);
 }
 
 // One line of games.json: a release of a single game or of a whole comparison group. Both hold release.json and a folder per game.
@@ -240,6 +240,9 @@ const cmp = compareData(all, prompts);
 // Which game stands where. The comparisons keep their own order, oldest first.
 const spots = placeGames(json(R('layout.json')), [...games.filter((g) => !g.group).map((g) => ({ id: g.id, for: g.showpiece && g.cabinet?.kind === 'table' ? 'showpiece' : 'games', title: g.title })), ...(cmp?.entries ?? []).map((e) => ({ id: `entry:${e.id}`, for: e.prompt, title: e.title }))], Object.fromEntries((cmp?.prompts ?? []).map((p) => [p.id, p.title])));
 problems.push(...spots.problems.map((p) => `layout.json: ${p}`)); notes.push(...spots.notes.map((n) => `layout.json: ${n}`));
+// Which games have a table of high scores: for the mall's page, and for the service that keeps them.
+const tables = {}; for (const [id, t] of Object.entries(SCORES)) { const g = all.find((x) => x.id === id); if (!Number.isSafeInteger(t.max) || t.max < 1) problems.push(`scores.json: ${id}: "max" must be a whole number`); if (!t.title && !g) { notes.push(`scores.json: ${id} isn't in the arcade`); continue; } tables[id] = { title: t.title ?? g.title, ...t }; }
+fs.writeFileSync(D('scores.json'), JSON.stringify(tables));
 fs.writeFileSync(D('catalog.json'), JSON.stringify({ ...site, room: fs.existsSync(D('room/index.html')), games, compare: cmp, layout: spots.data }));
 fs.writeFileSync(D('stations.json'), JSON.stringify(stations(all, cmp)));
 if (!FAST) for (const f of walk(DIST)) if (PACK.test(f)) compress(f);

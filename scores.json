@@ -1,0 +1,14 @@
+{
+  "about": "Which games have a table of high scores, and where they keep their own best score. The games themselves know nothing of it. file: a JSON file a Python game writes, storage: a key a browser game keeps, both with the field in it (none: the value itself is the number). max: the highest believable score; more is refused. Without the mall's shared service nothing of this is used.",
+  "games": {
+    "skyhop": { "file": "highscore.json", "field": "highscore", "max": 1000000 },
+    "skyhop-v2": { "file": "highscore.json", "field": "highscore", "max": 1000000 },
+    "skybound-opus": { "file": "save.json", "field": "high_score", "max": 2000000 },
+    "skybound-opus-v2": { "file": "save.json", "field": "high_score", "max": 2000000 },
+    "astra-sky-runner": { "file": "profile.json", "field": "high_score", "max": 5000000 },
+    "sideglass": { "storage": ["sideglass.v1"], "field": "best", "max": 5000000 },
+    "sideglass-v4": { "storage": ["sideglass.v4"], "field": "best", "max": 5000000 },
+    "afterwire": { "storage": ["afterwire10", "afterwire11", "afterwire12"], "max": 5000000 },
+    "hoops": { "title": "Hoops", "unit": "in a row", "max": 150 }
+  }
+}
