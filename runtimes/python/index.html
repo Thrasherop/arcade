@@ -45,7 +45,9 @@ try {
   const put = (from, to, f) => { FS.mkdirTree((to + f).replace(/\/[^/]*$/, '')); FS.writeFile(to + f, FS.readFile(from + f)); };
   for (const [f] of list('/save')) put('/save', '/game', f);
   const seen = new Map(list('/game'));
-  const keep = async () => { const changed = list('/game').filter(([f, t]) => seen.get(f) !== t); if (!changed.length) return; for (const [f, t] of changed) { put('/game', '/save', f); seen.set(f, t); } await sync(false); };
+  // The file with the best score, where the page around the game can read it: for the tables of high scores, see scores.json.
+  const best = () => { const f = __SCORE__; if (f) try { const t = FS.readFile('/game/' + f, { encoding: 'utf8' }); if (t.length < 2000) localStorage.setItem('arcade:file:' + __ID__, t); } catch {} }; best();
+  const keep = async () => { const changed = list('/game').filter(([f, t]) => seen.get(f) !== t); if (!changed.length) return; for (const [f, t] of changed) { put('/game', '/save', f); seen.set(f, t); } best(); await sync(false); };
   setInterval(keep, 3000); window.roomkitSave = keep; addEventListener('pagehide', keep);      // and once more when someone leaves: a score may be from this very moment
   say('Starting…', 100); await window.arcadeSleep(30);
   py.runPython("import sys; sys.path.insert(0, '/arcade')");

@@ -20,6 +20,10 @@ Every game lives in its own repo and publishes numbered releases. The arcade lis
 
 **3.** `node tools/build.mjs`, then `node tests/check.mjs http://localhost:8124 my-game`.
 
+## A table of high scores
+
+Only if the game keeps its own best score in the browser: one line in `scores.json` says where, and the highest score to believe. The game itself needs no change. The tables show up in the mall when its shared service runs; without it, nothing of this is used.
+
 ## Its box
 
 A release can bring the 3D box the game stands in: `cabinet` in its `arcade.json`, made by whoever made the game. [CABINET.md](CABINET.md) says what it may be and how to check it; the same page is in `game-templates`. The build refuses a box that breaks a rule and says why. For a game whose repo can't have one, put `cabinet.glb` into its folder in `manifests/`, as for Orrery.

@@ -60,6 +60,19 @@ func build(h: Node3D, d: Dictionary) -> void:
 	for p: Dictionary in plan.signs: _sign(p)
 	_people_and_light()
 
+## The best scores of every game: { "skyhop": [{ "name", "score", "date" }] }. The mall sends them when its shared service is there, and an
+## empty list when it goes. Each machine then says who is first.
+func scores(all: Dictionary) -> void:
+	for t: Dictionary in host.targets:
+		var l: Variant = all.get(str(t.get("id", ""))); if not is_instance_valid(t.node) or not is_ancestor_of(t.node) or not (l is Array or t.has("plain")): continue
+		if not t.has("plain"): t["plain"] = str(t.get("text", ""))
+		t.text = str(t.plain) + ("\nHigh score: %s %s" % [l[0].name, _thousands(int(l[0].score))] if l is Array and not l.is_empty() else "")
+
+func _thousands(n: int) -> String:
+	var s := str(n); var i := s.length() - 3
+	while i > 0: s = s.insert(i, ","); i -= 3
+	return s
+
 func _model_colors(m: String) -> Array:
 	var l := m.to_lower()
 	return ["#5b2f22", "#ff9e6b"] if "claude" in l else ["#2b2f4a", "#a9b8ff"] if "oss" in l else ["#0f3d38", "#6be8c0"]
