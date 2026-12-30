@@ -47,15 +47,15 @@ class Clock:                       # the browser already limits the frame rate, 
 pygame.time.Clock = Clock
 
 # A browser has no installed fonts. These free ones answer to the names the games ask for: Selawik has the same
-# letter widths as Segoe UI. Any other name gets pygame's own font, as on a computer without it.
-_FONTS = {"segoeui": ("selawk.ttf", "selawkb.ttf"), "selawik": ("selawk.ttf", "selawkb.ttf"),
+# letter widths as Segoe UI, and Liberation Sans the same as Arial (Arial Black has no such twin). Any other name gets pygame's own font, as on a computer without it.
+_FONTS = {"arial": ("LiberationSans-Regular.ttf",) * 2, "arialblack": (None, None), "segoeui": ("selawk.ttf", "selawkb.ttf"), "selawik": ("selawk.ttf", "selawkb.ttf"),
           "consolas": ("DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf"), "dejavusansmono": ("DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf")}
 
 
 def match_font(name, bold=False, italic=False):
     for n in name.split(",") if isinstance(name, str) else name or ():
         n = (n.decode() if isinstance(n, bytes) else n).lower().replace(" ", "").replace("-", "")
-        if n in _FONTS: return "/arcade/fonts/" + _FONTS[n][bool(bold)]
+        if n in _FONTS: f = _FONTS[n][bool(bold)]; return f and "/arcade/fonts/" + f
     return None
 
 

@@ -120,7 +120,9 @@ def glGenTextures(n=1): return _gen(n, gl.createTexture)
 def glGenVertexArrays(n=1): return _gen(n, gl.createVertexArray)
 def _ids(a, b): b = a if b is None else b; return [int(x) for x in (b if hasattr(b, "__iter__") else [b])]
 def glDeleteBuffers(a, b=None): [gl.deleteBuffer(_objs[i]) for i in _ids(a, b)]
-def glDeleteTextures(a, b=None): F.flush(); [gl.deleteTexture(_objs[i]) for i in _ids(a, b)]
+def glDeleteTextures(a, b=None):
+    F.flush()
+    for i in _ids(a, b): gl.deleteTexture(_objs[i]); _objs[i] = None; _odd.discard(i)      # some games make new ones every frame
 def glDeleteVertexArrays(a, b=None): [gl.deleteVertexArray(_objs[i]) for i in _ids(a, b)]
 def glBindVertexArray(v): F.flush(); gl.bindVertexArray(_objs[int(v)])
 def glBindBuffer(t, b):
@@ -138,9 +140,14 @@ def glVertexAttribPointer(i, n, t, norm, stride, off): gl.vertexAttribPointer(i,
 def glDrawArrays(m, first, n): F.flush(); gl.drawArrays(m, first, n)
 def glDrawElements(m, n, t, off): F.flush(); gl.drawElements(m, n, t, _off(off))
 def glActiveTexture(t): gl.activeTexture(t)
-def glGenerateMipmap(t): gl.generateMipmap(t)
-def glBindTexture(t, x): F.flush(); gl.bindTexture(t, _objs[int(x)])
-def glTexParameteri(t, k, v): gl.texParameteri(t, k, 0x812F if v == GL_CLAMP else int(v))
+_bound = 0; _odd = set()       # textures whose size isn't a power of two: WebGL 1 has no mipmaps for those
+def glGenerateMipmap(t): _bound in _odd or gl.generateMipmap(t)
+def glBindTexture(t, x):
+    global _bound
+    F.flush(); _bound = int(x); gl.bindTexture(t, _objs[_bound])
+def glTexParameteri(t, k, v):
+    if _bound in _odd and k == 0x2801 and v >= 0x2700: v = 0x2600 | v & 1       # GL_LINEAR_MIPMAP_LINEAR -> GL_LINEAR
+    gl.texParameteri(t, k, 0x812F if v == GL_CLAMP else int(v))
 glTexParameterf = glTexParameteri
 def glTexEnvi(*a): pass
 glTexEnvf = glTexEnvi
@@ -149,6 +156,7 @@ def glPixelStorei(k, v):
 def glTexImage2D(t, level, internal, w, h, border, fmt, typ, data=None):
     gl.texImage2D(t, level, fmt, w, h, 0, fmt, typ, None if data is None else _bytes(data))
     if not GL2 and ((w & (w - 1)) or (h & (h - 1))):          # WebGL 1 only samples odd sizes with clamping
+        _odd.add(_bound)
         gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
 def glTexSubImage2D(t, level, x, y, w, h, fmt, typ, data): F.flush(); gl.texSubImage2D(t, level, x, y, w, h, fmt, typ, _bytes(data))
 def glEnable(c): F.cap(c, True) or gl.enable(c)

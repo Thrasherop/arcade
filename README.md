@@ -28,4 +28,4 @@ With Docker: `docker build -t arcade . && docker run --rm -p 8124:80 arcade`
 
 ## Credits
 
-Fonts: Press Start 2P, Monoton and Audiowide, under the SIL Open Font License (texts in `room/arcade/fonts`). For Python games: Selawik (SIL Open Font License) and DejaVu Sans Mono (Bitstream Vera licence), texts in `runtimes/python/fonts`. Python in the browser: Pyodide (MPL 2.0) and pygame-ce (LGPL).
+Fonts: Press Start 2P, Monoton and Audiowide, under the SIL Open Font License (texts in `room/arcade/fonts`). For Python games: Selawik and Liberation Sans (SIL Open Font License) and DejaVu Sans Mono (Bitstream Vera licence), texts in `runtimes/python/fonts`. Python in the browser: Pyodide (MPL 2.0) and pygame-ce (LGPL).
