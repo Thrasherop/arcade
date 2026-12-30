@@ -9,7 +9,7 @@
     "check": "node tests/check.mjs"
   },
   "dependencies": {
-    "roomkit": "github:Thrasherop/roomkit#v1.9.2"
+    "roomkit": "github:Thrasherop/roomkit#v1.10.0"
   },
   "devDependencies": {
     "puppeteer-core": "^24.0.0"

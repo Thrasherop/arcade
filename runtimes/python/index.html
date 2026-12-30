@@ -45,7 +45,8 @@ try {
   const put = (from, to, f) => { FS.mkdirTree((to + f).replace(/\/[^/]*$/, '')); FS.writeFile(to + f, FS.readFile(from + f)); };
   for (const [f] of list('/save')) put('/save', '/game', f);
   const seen = new Map(list('/game'));
-  setInterval(async () => { const changed = list('/game').filter(([f, t]) => seen.get(f) !== t); if (!changed.length) return; for (const [f, t] of changed) { put('/game', '/save', f); seen.set(f, t); } await sync(false); }, 3000);
+  const keep = async () => { const changed = list('/game').filter(([f, t]) => seen.get(f) !== t); if (!changed.length) return; for (const [f, t] of changed) { put('/game', '/save', f); seen.set(f, t); } await sync(false); };
+  setInterval(keep, 3000); window.roomkitSave = keep; addEventListener('pagehide', keep);      // and once more when someone leaves: a score may be from this very moment
   say('Starting…', 100); await window.arcadeSleep(30);
   py.runPython("import sys; sys.path.insert(0, '/arcade')");
   await py.runPythonAsync("import boot; boot.run(__ARGS__)");

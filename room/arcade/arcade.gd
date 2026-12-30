@@ -70,7 +70,7 @@ func _part(n: String, p: Dictionary, tint := DARK) -> Node3D: var c := _node(p);
 
 func _prop(p: Dictionary) -> void:
 	var c := _part(str(p.model), p); var mid := Vector3(p.middle[0], 0, p.middle[1]) if p.get("middle") else Vector3.ZERO; Build.solid(c, mid + Vector3(0, p.size[1] * 0.5, 0), Vector3(p.size[0], p.size[1], p.size[2])); Build.shade(c, mid, Vector2(p.size[0], p.size[2]), 0.6)
-	if p.model in ["soda", "hoops", "claw"]: var fun := Fun.new(); c.add_child(fun); fun.setup(host, str(p.model), c.get_child(0))
+	if p.model in ["soda", "hoops", "claw"]: var fun := Fun.new(); Build.moves(fun); c.add_child(fun); fun.setup(host, str(p.model), c.get_child(0))
 	if p.model == "stool": host.add_seat(c, [Vector3(0, 0.7, 0)], {"title": "Stool"})
 	if p.model == "booth_bench": Build.solid(c, Vector3(0, 0.76, -0.2), Vector3(1.6, 0.58, 0.24)); host.add_seat(c, [Vector3(-0.4, 0.46, -0.05), Vector3(0.4, 0.46, -0.05)])
 	var at := c.find_child("sign", true, false) as Node3D
@@ -136,7 +136,7 @@ func _standard(c: Node3D, d: Dictionary, mat: Material, spot: Dictionary) -> voi
 
 ## A game's own box. Where its screen and signs are is in the catalog, so everything works before the model itself has arrived.
 func _own(c: Node3D, d: Dictionary, k: Dictionary, mat: Material, spot: Dictionary) -> void:
-	var body := Node3D.new(); body.visible = false; c.add_child(body); _screen(body, _plate(k.screen), Vector2(k.screen.w, k.screen.h), mat, spot)
+	var body := Node3D.new(); body.visible = false; Build.moves(body); c.add_child(body); _screen(body, _plate(k.screen), Vector2(k.screen.w, k.screen.h), mat, spot)
 	var accent := Color.html((d.colors if d.get("colors") else ["#222233", "#ff4fd8"])[1]); var f: Font = {"neon": neon, "round": plain, "wide": wide}.get(str(k.get("font")), pixel); var tint := Color.html(k.title_color) if k.get("title_color") else accent.lightened(0.2)
 	for n: String in ["title", "title_back"]: if k.get(n): _letter(body, k[n], str(d.title).to_upper(), f, tint, 1.25)
 	if k.get("maker") and d.get("model"): _letter(body, k.maker, str(d.model), plain, Color.html(k.maker_color) if k.get("maker_color") else Color.WHITE, 1.0)
@@ -151,7 +151,7 @@ func _fetch_boxes(p: Vector3) -> void:
 	while fetching < 3 and not boxes.is_empty():
 		var best := 0
 		for i in boxes.size(): if (boxes[i].c as Node3D).position.distance_squared_to(p) < (boxes[best].c as Node3D).position.distance_squared_to(p): best = i
-		var b: Dictionary = boxes.pop_at(best); fetching += 1; var r := HTTPRequest.new(); r.accept_gzip = false; add_child(r)      # the browser has unpacked it already
+		var b: Dictionary = boxes.pop_at(best); fetching += 1; var r := HTTPRequest.new(); r.accept_gzip = false; r.download_chunk_size = 1 << 23; add_child(r)      # the browser has unpacked it already
 		r.request_completed.connect(func(_a: int, code: int, _h: PackedStringArray, bytes: PackedByteArray) -> void: r.queue_free(); fetching -= 1; _arrived(b, _model(bytes) if code == 200 else null))
 		if r.request(host.js.absolute(str(data.get("base", "../")) + b.url)) != OK: r.queue_free(); fetching -= 1; _arrived(b, null)
 
@@ -169,7 +169,7 @@ func _model(bytes: PackedByteArray) -> Node3D:
 
 ## The box is here. If it couldn't be fetched, the standard one stands in.
 func _arrived(b: Dictionary, m: Node3D) -> void:
-	if m: b.body.add_child(m); b.body.visible = true; return
+	if m: b.body.add_child(m); m.set_meta("joins", true); b.body.visible = true; host.join(m); return
 	if b.d.cabinet.kind == "table": b.body.visible = true; b.body.add_child(Build.box(Vector3(0, 0.38, 0), Vector3(b.d.cabinet.max[0] * 2.0, 0.7, b.d.cabinet.max[2] * 2.0), "plum", DARK)); return
 	b.body.queue_free(); _standard(b.c, b.d, b.mat, b.spot)
 
@@ -234,8 +234,8 @@ func _shell() -> void:
 		for e: Array in [[Vector2(x0, z0), Vector2(x1, z0), Vector2(0, 1)], [Vector2(x0, z1), Vector2(x1, z1), Vector2(0, -1)], [Vector2(x0, z0), Vector2(x0, z1), Vector2(1, 0)], [Vector2(x1, z0), Vector2(x1, z1), Vector2(-1, 0)]]:
 			var a: Vector2 = e[0]; var b: Vector2 = e[1]; var n: Vector2 = e[2]; var mid := (a + b) * 0.5; 
 			if absf(mid.x) > half - 0.05: add_child(Build.box(Vector3(mid.x + n.x * 0.05, (LOW + UP) * 0.5, mid.y), Vector3(0.1, UP - LOW + 0.02, absf(b.y - a.y)), "main", DARK)); continue      # along the wall: a band between the two floors
-			var size := Vector3(absf(b.x - a.x), 0.0, absf(b.y - a.y)); var p := mid + n * 0.03
-			add_child(Build.box(Vector3(p.x, UP - 0.212, p.y), size + Vector3(0.06 * absf(n.x), 0.42, 0.06 * absf(n.y)), "main", DARK)); p = mid + n * 0.07; add_child(Build.box(Vector3(p.x, UP - 0.2, p.y), size + Vector3(0.02 * absf(n.x), 0.05, 0.02 * absf(n.y)), "glow_a", DARK))
+			var size := Vector3(absf(b.x - a.x), 0.0, absf(b.y - a.y)); var p := mid + n * 0.015      # 3 cm under the carpet, so no crack is left along the edge
+			add_child(Build.box(Vector3(p.x, UP - 0.212, p.y), size + Vector3(0.09 * absf(n.x), 0.42, 0.09 * absf(n.y)), "main", DARK)); p = mid + n * 0.07; add_child(Build.box(Vector3(p.x, UP - 0.2, p.y), size + Vector3(0.02 * absf(n.x), 0.05, 0.02 * absf(n.y)), "glow_a", DARK))
 			_rails(a, b, mid)
 	# ceilings, in tiles where a whole one fits
 	var cols := roundi(wide / 3.7); var rows := roundi(deep / 4.0); var w := wide / cols; var d := deep / rows; var under := Build.mat("dark", DARK)
@@ -267,7 +267,7 @@ func _rails(a: Vector2, b: Vector2, mid: Vector2) -> void:
 		var along := (to - from) / long; var n := maxi(1, roundi(long)); var turn := 0.0 if absf(along.x) > 0.5 else PI / 2; var c := (from + to) * 0.5
 		for i in n: var p := from + along * (i + 0.5) * long / n; var m := MeshInstance3D.new(); m.mesh = get_meta("rail") if has_meta("rail") else Build.mesh_of(M + "rail.glb", DARK); set_meta("rail", m.mesh); m.transform = Transform3D(Basis(Vector3.UP, turn).scaled_local(Vector3(long / n, 1, 1)), Vector3(p.x, UP + 0.004, p.y)); add_child(m)
 		for p: Vector2 in [from, to]: if absf(p.x) < half - 0.1: var post := Build.piece(M + "rail_post.glb", DARK, Vector3(0.12, 1.1, 0.12)); post.position = Vector3(p.x, UP + 0.006, p.y); add_child(post)
-		Build.solid(self, Vector3(c.x, UP + 0.55, c.y), Vector3(long if turn == 0.0 else 0.12, 1.1, 0.12 if turn == 0.0 else long))
+		Build.rail(self, Vector3(c.x, UP, c.y), Vector2(long if turn == 0.0 else 0.12, 0.12 if turn == 0.0 else long))
 
 ## The wall with the ways in. When another room is on the other side they are openings, exactly as wide as the way there; alone, they are doors.
 func _front(level: int, z: float, high: float) -> void:
