@@ -89,9 +89,8 @@ async function addRelease(r, local) {
     if (!fs.existsSync(path.join(src, 'release.json'))) throw new Error(`${r.from}: ${local[r.from]} has neither ${r.version}/ nor a release.json`);
     notes.push(`${name}: from the folder in games.local.json`);
   } else { const img = await resolveImage(`${r.from}:${r.version}${r.digest ? '@' + r.digest : ''}`); build = img.digest; src = await extractImage(img, '/srv', work, path.join(CACHE, 'layers')); }
-  if (r.manifest) {           // made before the templates: only web files, described by a folder in this repo
-    const m = json(R(r.manifest, 'arcade.json')); for (const f of fs.readdirSync(R(r.manifest))) if (!fs.existsSync(path.join(src, f))) fs.copyFileSync(R(r.manifest, f), path.join(src, f));
-    return { games: [await addGame(src, m.id, r, { build, version: r.version })], prompts: [] };
+  if (!fs.existsSync(path.join(src, 'release.json')) && fs.existsSync(path.join(src, 'arcade.json'))) {           // one game with a server of its own: its web files, with arcade.json among them
+    const m = json(path.join(src, 'arcade.json')); return { games: [await addGame(src, m.id, r, { build, version: r.version })], prompts: [] };
   }
   const rel = json(path.join(src, 'release.json')); if (rel.format !== 1) throw new Error(`${name}: this release has format ${rel.format}, which this arcade doesn't know`);
   if (rel.version !== r.version) { if (!local[r.from]) throw new Error(`${name}: games.json says ${r.version} but the release says ${rel.version}`); notes.push(`${name}: using the unreleased build of ${rel.version}`); }
