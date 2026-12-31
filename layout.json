@@ -3,7 +3,7 @@
   "half": 7.4, "deep": 24,
   "doors": [ { "floor": 1, "x": -4 }, { "floor": 1, "x": 4 }, { "floor": 2, "x": -4 }, { "floor": 2, "x": 4 } ],
   "ride": { "x": 5.55, "z": -8.6 },
-  "openings": [ { "x": [3.7, 7.4], "z": [-20, -8] }, { "x": [-3.7, 3.7], "z": [-8, -4] } ],
+  "openings": [ { "x": [3.7, 7.4], "z": [-20, -9.5] }, { "x": [-3.7, 3.7], "z": [-8, -4] } ],
   "stands": [
     { "form": "table", "floor": 1, "at": [0.7, -6], "for": ["showpiece"] },
     { "form": "pillar", "floor": 1, "at": [-5.35, -5.6], "places": 3, "for": ["games"], "open": 1 },

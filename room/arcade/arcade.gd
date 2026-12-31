@@ -248,7 +248,8 @@ func _shell() -> void:
 			var a: Vector2 = e[0]; var b: Vector2 = e[1]; var n: Vector2 = e[2]; var mid := (a + b) * 0.5; 
 			if absf(mid.x) > half - 0.05: add_child(Build.box(Vector3(mid.x + n.x * 0.05, (LOW + UP) * 0.5, mid.y), Vector3(0.1, UP - LOW + 0.02, absf(b.y - a.y)), "main", DARK)); continue      # along the wall: a band between the two floors
 			var size := Vector3(absf(b.x - a.x), 0.0, absf(b.y - a.y)); var p := mid + n * 0.015      # 3 cm under the carpet, so no crack is left along the edge
-			add_child(Build.box(Vector3(p.x, UP - 0.212, p.y), size + Vector3(0.09 * absf(n.x), 0.42, 0.09 * absf(n.y)), "main", DARK)); p = mid + n * 0.07; add_child(Build.box(Vector3(p.x, UP - 0.2, p.y), size + Vector3(0.02 * absf(n.x), 0.05, 0.02 * absf(n.y)), "glow_a", DARK))
+			var round_ := Vector2(minf(half, b.x + 0.03 * absf(n.y)) - maxf(-half, a.x - 0.03 * absf(n.y)), b.y - a.y + 0.06 * absf(n.x)); p.x += (minf(half, b.x + 0.03 * absf(n.y)) + maxf(-half, a.x - 0.03 * absf(n.y))) * 0.5 - mid.x      # and round the corner, but not into a wall
+			add_child(Build.box(Vector3(p.x, UP - 0.212, p.y), Vector3(round_.x + 0.09 * absf(n.x), 0.42, round_.y + 0.09 * absf(n.y)), "main", DARK)); p = mid + n * 0.07; add_child(Build.box(Vector3(p.x, UP - 0.2, p.y), size + Vector3(0.02 * absf(n.x), 0.05, 0.02 * absf(n.y)), "glow_a", DARK))
 			_rails(a, b, mid)
 	# ceilings, in tiles where a whole one fits
 	var cols := roundi(wide / 3.7); var rows := roundi(deep / 4.0); var w := wide / cols; var d := deep / rows; var under := Build.mat("dark", DARK)
@@ -256,6 +257,9 @@ func _shell() -> void:
 	_tiles("ceiling", cols * rows, func(i: int) -> Transform3D:
 		var x := -half + (i % cols + 0.5) * w; var z := -(floorf(i / float(cols)) + 0.5) * d
 		return Transform3D(Basis.from_scale(Vector3(w / 4.0, 1, d / 4.0) * (0.0 if _open(Vector2(x, z)) else 1.0)), Vector3(x, LOW - 0.012, z)))
+	for o: Dictionary in plan.openings:      # one that begins past the grid's line leaves a strip in front of it: narrower tiles
+		var line := -floorf(-float(o.z[1]) / d) * d; var strip := line - float(o.z[1])
+		if strip > 0.05 and strip < d * 0.5: _tiles("ceiling", cols, func(i: int) -> Transform3D: var x := -half + (i + 0.5) * w; return Transform3D(Basis.from_scale(Vector3(w / 4.0, 1, strip / 4.0) * (1.0 if x > o.x[0] and x < o.x[1] else 0.0)), Vector3(x, LOW - 0.012, line - strip * 0.5)))
 	var rows_up := roundi(long / 4.0); var du := long / rows_up; _flat(Rect2(-half, -deep, wide, long), UP + TOP + 0.02, under, true); Build.solid(self, Vector3(0, UP + TOP + 0.25, (OUT - deep) * 0.5), Vector3(wide + 1, 0.5, long + 1))
 	_tiles("ceiling", cols * rows_up, func(i: int) -> Transform3D: return Transform3D(Basis.from_scale(Vector3(w / 4.0, 1, du / 4.0)), Vector3(-half + (i % cols + 0.5) * w, UP + TOP, OUT - (floorf(i / float(cols)) + 0.5) * du)))
 	# walls: the sides, and the back
